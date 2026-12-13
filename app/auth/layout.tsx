@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type React from "react";
+import { RedirectIfAuthenticated } from "@/components/auth/require-auth";
 
 export default function AuthLayout({
   children,
@@ -71,7 +72,7 @@ export default function AuthLayout({
       {/* Right: form area (page content unchanged) */}
       <main className="flex min-h-dvh flex-1 flex-col bg-white">
         <div className="flex flex-1 items-center justify-center overflow-y-auto p-8">
-          {children}
+          <RedirectIfAuthenticated>{children}</RedirectIfAuthenticated>
         </div>
       </main>
     </div>

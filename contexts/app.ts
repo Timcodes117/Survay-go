@@ -46,8 +46,14 @@ interface AppActions {
   setZoom: (zoom: number) => void;
   /** Apply an edit to the form. Pushes an undo step only when the form actually changes. */
   setFormPages: (updater: SetStateAction<FormPage[]>) => void;
-  /** Replace the whole form (e.g. after loading from the API) and reset undo history. */
-  loadFormPages: (pages: unknown) => void;
+  /**
+   * Replace the whole form (e.g. after loading from the API) and reset undo
+   * history, selection and comment state.
+   */
+  loadFormPages: (
+    pages: unknown,
+    options?: { comments?: Record<string, ElementComment[]> },
+  ) => void;
   setCurrentPageId: (pageId: string | null) => void;
   /** Select page, clear element selection, scroll canvas + sidebar (no frame highlight on the page sheet). */
   focusFormPageInEditor: (pageId: string) => void;
@@ -103,11 +109,32 @@ const commitFormPages = (
   const pastFormPages = pushHistory(state.pastFormPages, state.formPages);
   return {
     ...issues,
+    ...pruneComments(state, result.value),
     formPages: result.value,
     pastFormPages,
     futureFormPages: [],
     canUndo: true,
     canRedo: false,
+  };
+};
+
+/** Drop comments whose field no longer exists (e.g. after a delete). */
+const pruneComments = (
+  state: AppState,
+  pages: FormPage[],
+): Partial<AppState> => {
+  const keys = Object.keys(state.elementCommentsByElementId);
+  if (keys.length === 0) return {};
+  const ids = new Set(
+    pages.flatMap((page) => page.elements.map((el) => el.id)),
+  );
+  if (keys.every((key) => ids.has(key))) return {};
+  return {
+    elementCommentsByElementId: Object.fromEntries(
+      Object.entries(state.elementCommentsByElementId).filter(([key]) =>
+        ids.has(key),
+      ),
+    ),
   };
 };
 
@@ -141,10 +168,15 @@ export const useApp = create<AppStore>()((set) => ({
       if (candidate === state.formPages) return state;
       return commitFormPages(state, candidate);
     }),
-  loadFormPages: (pages) =>
+  loadFormPages: (pages, options = {}) =>
     set(() => {
       const result = validateAndNormalizeForm(pages);
       return {
+        elementCommentsByElementId: options.comments ?? {},
+        commentPlacementActive: false,
+        commentTargetElementId: null,
+        commentPopoverElementId: null,
+        rightPanelTab: "ai",
         formPages: result.value,
         pastFormPages: [],
         futureFormPages: [],

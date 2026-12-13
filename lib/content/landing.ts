@@ -55,7 +55,6 @@ export const landingSite = {
 
 /**
  * Top-level nav + mega-menu columns (see `LandingNav`).
- * `/docs`, `/about`, etc. are placeholders until those routes exist.
  */
 export const landingNavItems = {
   mega: {
@@ -71,22 +70,22 @@ export const landingNavItems = {
         links: [
           {
             label: "Overview",
-            href: "#product",
+            href: "/#product",
             description: "See the builder and live preview on the homepage.",
           },
           {
             label: "Highlights",
-            href: "#highlights",
+            href: "/#highlights",
             description: "AI, collaboration, and publishing in one place.",
           },
           {
             label: "Features",
-            href: "#features",
+            href: "/#features",
             description: "Visual editor, fields, and how teams ship forms.",
           },
           {
             label: "Stories",
-            href: "#testimonials",
+            href: "/#testimonials",
             description: "What builders say about Survay Go.",
           },
         ],
@@ -108,10 +107,10 @@ export const landingNavItems = {
       },
     ] satisfies LandingNavMegaColumn[],
   },
-  pricing: { label: "Pricing", href: "#cta" },
+  pricing: { label: "Pricing", href: "/#cta" },
   /** Header bar order: About → Product (mega) → Pricing → Contact */
   about: { label: "About", href: "/about" },
-  contact: { label: "Contact", href: "#cta" },
+  contact: { label: "Contact", href: "/#cta" },
 } as const;
 
 export const landingTrustedBrands: TrustedBrandMention[] = [
@@ -128,7 +127,7 @@ export const landingHero = {
   subhead:
     "Design, publish, and iterate on dynamic forms with a visual builder and AI assistance—without bouncing between tools.",
   primaryCta: { label: "Start building", href: "/dashboard/new" },
-  secondaryCta: { label: "See how it works", href: "#product" },
+  secondaryCta: { label: "See how it works", href: "/#product" },
 } as const;
 
 export const landingFlowsSection = {
@@ -261,10 +260,10 @@ export const landingFooterColumns: LandingFooterColumn[] = [
   {
     title: "Product",
     links: [
-      { label: "Overview", href: "#product" },
-      { label: "Highlights", href: "#highlights" },
-      { label: "Features", href: "#features" },
-      { label: "Stories", href: "#testimonials" },
+      { label: "Overview", href: "/#product" },
+      { label: "Highlights", href: "/#highlights" },
+      { label: "Features", href: "/#features" },
+      { label: "Stories", href: "/#testimonials" },
     ],
   },
   {
@@ -272,7 +271,7 @@ export const landingFooterColumns: LandingFooterColumn[] = [
     links: [
       { label: "Documentation", href: "/docs" },
       { label: "Changelog", href: "/changelog" },
-      { label: "Dashboard", href: "/dashboard/recents" },
+      { label: "Dashboard", href: "/dashboard" },
       { label: "Sign in", href: "/auth/login" },
       { label: "Create account", href: "/auth/signup" },
     ],
@@ -282,14 +281,14 @@ export const landingFooterColumns: LandingFooterColumn[] = [
     links: [
       { label: "Home", href: "/" },
       { label: "About", href: "/about" },
-      { label: "Contact", href: "#cta" },
+      { label: "Contact", href: "/#cta" },
     ],
   },
   {
     title: "Legal",
     links: [
-      { label: "Privacy", href: "#" },
-      { label: "Terms", href: "#" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
     ],
   },
 ];

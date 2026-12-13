@@ -1,5 +1,8 @@
 "use client";
 
+import { LogOut, Settings2, User2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,7 +22,9 @@ import {
 
 export function NavUser({
   user,
+  onSignOut,
 }: {
+  onSignOut?: () => Promise<void> | void;
   user: {
     name: string;
     email: string;
@@ -27,6 +32,7 @@ export function NavUser({
   };
 }) {
   const { isMobile } = useSidebar();
+  const router = useRouter();
 
   return (
     <SidebarMenu>
@@ -75,15 +81,27 @@ export function NavUser({
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <span>Account</span>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/account">
+                  <User2 />
+                  <span>Account</span>
+                </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <span>Settings</span>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard">
+                  <Settings2 />
+                  <span>All forms</span>
+                </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={async () => {
+                await onSignOut?.();
+                router.replace("/auth/login");
+              }}
+            >
+              <LogOut />
               <span>Log out</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
