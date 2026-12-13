@@ -7,6 +7,13 @@ import { ServiceError, type User } from "./types";
  */
 export interface AuthService {
   getCurrentUser(): Promise<User | null>;
+  /**
+   * Which step the single sign-in screen shows after the email step:
+   * a password for an existing email account, or name + password for a new one.
+   */
+  lookupEmail(
+    email: string,
+  ): Promise<{ exists: boolean; hasPassword: boolean }>;
   signInWithEmail(email: string, password: string): Promise<User>;
   signUpWithEmail(input: {
     name: string;
@@ -62,6 +69,15 @@ export const localAuthService: AuthService = {
     const session = readJson<{ email: string } | null>(SESSION_KEY, null);
     if (!session) return null;
     return readAccounts()[session.email]?.user ?? null;
+  },
+
+  async lookupEmail(email) {
+    await delay(200);
+    const account = readAccounts()[normalizeEmail(email)];
+    return {
+      exists: Boolean(account),
+      hasPassword: Boolean(account?.passwordHash),
+    };
   },
 
   async signInWithEmail(email, password) {

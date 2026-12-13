@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/dashboard/forms-list";
+import { FormStylePicker } from "@/components/inspector/form-overview-panel";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -183,6 +184,20 @@ export default function SettingsPage() {
               Configure webhook delivery and form submission behavior.
             </p>
           </div>
+
+          <section className="space-y-3 py-2">
+            <div className="space-y-1">
+              <h3 className="text-base font-medium">Form style</h3>
+              <p className="text-sm text-muted-foreground">
+                How respondents move through the form. Your questions stay the
+                same.
+              </p>
+            </div>
+            <FormStylePicker
+              value={draft.formStyle}
+              onChange={(value) => update("formStyle", value)}
+            />
+          </section>
 
           <Collapsible className="my-2 ">
             <CollapsibleTrigger asChild>

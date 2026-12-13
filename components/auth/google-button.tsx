@@ -16,7 +16,7 @@ export function GoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-black transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm font-medium text-foreground transition hover:bg-foreground/10 disabled:cursor-not-allowed disabled:opacity-60"
     >
       {loading ? (
         <Loader2 className="h-5 w-5 animate-spin" />
@@ -38,15 +38,12 @@ export function AuthError({ message }: { message: string | null }) {
   return (
     <p
       role="alert"
-      className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+      className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
     >
       {message}
     </p>
   );
 }
-
-export const authInputClass =
-  "w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-black outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-red-400";
 
 export function nextFromLocation() {
   if (typeof window === "undefined") return "/dashboard";

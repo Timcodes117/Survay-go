@@ -370,6 +370,10 @@ export const validateAndNormalizeForm = (
     return {
       id: toStringWithDefault(pageRecord.id, `page-${pageIndex + 1}`),
       alias: toStringWithDefault(pageRecord.alias, `Page ${pageIndex + 1}`),
+      ...(typeof pageRecord.description === "string" &&
+      pageRecord.description.trim()
+        ? { description: pageRecord.description }
+        : {}),
       order: toNumberOrUndefined(pageRecord.order) ?? pageIndex + 1,
       elements: rawElements.map((rawField, fieldIndex) =>
         normalizeField(rawField, pageIndex, fieldIndex, warnings, errors),

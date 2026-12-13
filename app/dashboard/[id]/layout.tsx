@@ -7,7 +7,9 @@ import type React from "react";
 import { useEffect } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { FullPageSpinner } from "@/components/auth/require-auth";
+import BuildPanel from "@/components/chat/build-panel";
 import ChatPanel from "@/components/chat/panel";
+import { PlanningWindow } from "@/components/chat/planning-window";
 import { EditorHeader } from "@/components/editor/editor-header";
 import Tabs from "@/components/form/tabs";
 import PropertiesPanel from "@/components/inspector/properties-panel";
@@ -19,15 +21,25 @@ import {
   FormWorkspaceProvider,
   useFormWorkspace,
 } from "@/contexts/form-workspace";
+import { usePlanner } from "@/contexts/planner";
 import { useUndoShortcuts } from "@/hooks/use-undo-shortcuts";
 
 function RightRail() {
   const rightPanelTab = useApp((s) => s.rightPanelTab);
+  const building = usePlanner(
+    (s) => s.phase === "building" || s.phase === "done",
+  );
 
   return (
     <div className="flex min-h-0 w-[350px] min-w-[350px] border-l overflow-hidden">
       <div className="min-h-0 h-full w-full overflow-hidden">
-        {rightPanelTab === "properties" ? <PropertiesPanel /> : <ChatPanel />}
+        {rightPanelTab === "properties" ? (
+          <PropertiesPanel />
+        ) : building ? (
+          <BuildPanel />
+        ) : (
+          <ChatPanel />
+        )}
       </div>
     </div>
   );
@@ -63,11 +75,13 @@ function FormLoadError() {
 function FormShell({ children }: { children: React.ReactNode }) {
   const { formId, loadState } = useFormWorkspace();
   const hydrateChat = useChat((s) => s.hydrate);
+  const resetPlanner = usePlanner((s) => s.reset);
   useUndoShortcuts();
 
   useEffect(() => {
     void hydrateChat(formId);
-  }, [formId, hydrateChat]);
+    resetPlanner();
+  }, [formId, hydrateChat, resetPlanner]);
 
   return (
     <SidebarProvider className="h-svh overflow-hidden">
@@ -87,6 +101,7 @@ function FormShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <RightRail />
+            <PlanningWindow />
           </div>
         )}
       </SidebarInset>

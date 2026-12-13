@@ -36,6 +36,7 @@ export default function EditorPage() {
     commentPlacementActive,
     setCommentTargetElementId,
     setCommentPopoverElementId,
+    setRightPanelTab,
   } = useApp();
   const {
     MIN_ZOOM,
@@ -287,6 +288,30 @@ export default function EditorPage() {
                           {page.alias}
                         </p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setCurrentPageId(page.id);
+                          setSelectedElementId(null);
+                          setRightPanelTab("properties");
+                        }}
+                        className="-mx-3 block w-[calc(100%+1.5rem)] rounded-lg px-3 py-2 text-left transition-colors hover:bg-muted/60"
+                        title="Edit page name and intro"
+                      >
+                        <span className="block text-2xl font-semibold tracking-tight">
+                          {page.alias || `Page ${page.order}`}
+                        </span>
+                        {page.description ? (
+                          <span className="mt-1 block whitespace-pre-line text-sm text-muted-foreground">
+                            {page.description}
+                          </span>
+                        ) : (
+                          <span className="mt-1 block text-sm text-muted-foreground/60">
+                            Add an intro for this page
+                          </span>
+                        )}
+                      </button>
                       {page.elements.map((element) => (
                         <EditableElementContainer
                           key={element.id}

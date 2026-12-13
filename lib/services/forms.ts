@@ -254,6 +254,7 @@ export const localFormsService: FormsService = {
       acceptingResponses: settings.acceptingResponses,
       thankYouMessage: settings.thankYouMessage,
       successRedirectUrl: settings.successRedirectUrl,
+      formStyle: settings.formStyle,
       isPreview,
     };
   },

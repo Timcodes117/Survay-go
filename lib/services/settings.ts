@@ -4,6 +4,8 @@ import { type FormSettings, ServiceError } from "./types";
 
 export interface SettingsService {
   get(formId: string): Promise<FormSettings>;
+  /** Changes a few settings without touching the rest. */
+  update(formId: string, patch: Partial<FormSettings>): Promise<FormSettings>;
   save(formId: string, settings: FormSettings): Promise<FormSettings>;
   /** Sends a signed test event to the webhook endpoint. */
   testWebhook(
@@ -21,6 +23,7 @@ export const DEFAULT_SETTINGS: FormSettings = {
   responseRetentionDays: 90,
   acceptingResponses: true,
   notificationEmail: "",
+  formStyle: "sections",
 };
 
 const key = (formId: string) => `settings:${formId}`;
@@ -94,6 +97,10 @@ export const localSettingsService: SettingsService = {
   async get(formId) {
     await delay();
     return readSettings(formId);
+  },
+
+  async update(formId, patch) {
+    return this.save(formId, { ...readSettings(formId), ...patch });
   },
 
   async save(formId, settings) {
