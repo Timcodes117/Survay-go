@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Switch } from "../ui/switch";
+import FormOverviewPanel from "./form-overview-panel";
 
 const CHOICE_TYPES = new Set(["radio", "checkbox", "select"]);
 const PLACEHOLDER_TYPES = new Set([
@@ -191,7 +192,6 @@ export default function PropertiesPanel() {
   const {
     formPages,
     selectedElementId,
-    setRightPanelTab,
     setSelectedElementId,
     updateElementById,
   } = useApp();
@@ -226,28 +226,7 @@ export default function PropertiesPanel() {
     propertiesScrollViewportRef.current?.scrollTo({ top: 0, left: 0 });
   }, [selectedElementId]);
 
-  if (!selected) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-        <div className="p-4">
-          <p className="text-sm font-semibold">No element selected</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Select an element on the canvas to edit it here.
-          </p>
-        </div>
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-          AI mode
-        </p>
-        <button
-          type="button"
-          onClick={() => setRightPanelTab("ai")}
-          className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted"
-        >
-          Open assistant
-        </button>
-      </div>
-    );
-  }
+  if (!selected) return <FormOverviewPanel />;
 
   const element = selected.element;
   const optionsValue =
@@ -537,6 +516,86 @@ export default function PropertiesPanel() {
                   }
                 />
               </CompactField>
+            </FieldBlock>
+            <div className="h-px w-full bg-border/70" />
+          </>
+        ) : null}
+
+        {element.type === "heading" ? (
+          <>
+            <FieldBlock title="Heading">
+              <CompactField label="Level">
+                <Select
+                  value={String(element.level ?? 2)}
+                  onValueChange={(value) =>
+                    updateSelected((current) =>
+                      current.type === "heading"
+                        ? {
+                            ...current,
+                            level: Number(value) as 1 | 2 | 3 | 4 | 5 | 6,
+                          }
+                        : current,
+                    )
+                  }
+                >
+                  <SelectTrigger className={inputClassName}>
+                    <SelectValue placeholder="Level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5, 6].map((level) => (
+                      <SelectItem key={level} value={String(level)}>
+                        H{level}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CompactField>
+            </FieldBlock>
+            <div className="h-px w-full bg-border/70" />
+          </>
+        ) : null}
+
+        {element.type === "number" ? (
+          <>
+            <FieldBlock title="Number range">
+              <div className="grid grid-cols-3 gap-3">
+                {(["min", "max", "step"] as const).map((key) => (
+                  <CompactField
+                    key={key}
+                    id={`field-number-${key}`}
+                    label={
+                      key === "min" ? "Min" : key === "max" ? "Max" : "Step"
+                    }
+                  >
+                    <DraftInput
+                      id={`field-number-${key}`}
+                      className={inputClassName}
+                      type="number"
+                      placeholder={key === "step" ? "1" : "None"}
+                      value={element[key] ?? ""}
+                      onCommit={(nextValue) => {
+                        const n = Number(nextValue);
+                        const valid =
+                          nextValue.trim() !== "" &&
+                          Number.isFinite(n) &&
+                          (key !== "step" || n > 0);
+                        updateSelected((current) =>
+                          current.type === "number"
+                            ? { ...current, [key]: valid ? n : undefined }
+                            : current,
+                        );
+                      }}
+                    />
+                  </CompactField>
+                ))}
+              </div>
+              {element.min !== undefined &&
+              element.max !== undefined &&
+              element.min > element.max ? (
+                <p className="text-xs text-destructive">
+                  Min is larger than max, so no answer can pass.
+                </p>
+              ) : null}
             </FieldBlock>
             <div className="h-px w-full bg-border/70" />
           </>

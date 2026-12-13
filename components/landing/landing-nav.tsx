@@ -12,6 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useAuth } from "@/contexts/auth";
 import { landingNavItems, landingSite } from "@/lib/content/landing";
 import { cn } from "@/lib/utils";
 
@@ -144,6 +145,7 @@ function ProductMegaMenu({ compact }: { compact?: boolean }) {
 }
 
 export function LandingNav({ logoSrc, className }: LandingNavProps) {
+  const signedIn = useAuth().status === "authenticated";
   return (
     <header
       className={cn(
@@ -206,14 +208,18 @@ export function LandingNav({ logoSrc, className }: LandingNavProps) {
           <div className="hidden sm:block">
             <ThemeToggleButtons />
           </div>
-          <Button variant="ghost" asChild className="hidden sm:inline-flex">
-            <Link href="/auth/login">Log in</Link>
-          </Button>
+          {signedIn ? null : (
+            <Button variant="ghost" asChild className="hidden sm:inline-flex">
+              <Link href="/auth/login">Log in</Link>
+            </Button>
+          )}
           <Button
             asChild
             className="rounded-full bg-foreground px-4 text-background hover:bg-foreground/90 sm:px-5"
           >
-            <Link href="/auth/signup">Get started</Link>
+            <Link href={signedIn ? "/dashboard" : "/auth/signup"}>
+              {signedIn ? "Dashboard" : "Get started"}
+            </Link>
           </Button>
         </div>
       </div>
@@ -247,14 +253,19 @@ export function LandingNav({ logoSrc, className }: LandingNavProps) {
               {landingNavItems.contact.label}
             </Link>
           </li>
-          <li className="shrink-0 snap-start sm:hidden">
-            <Link
-              href="/auth/login"
-              className={cn(navLinkClass, "block whitespace-nowrap px-3 py-2")}
-            >
-              Log in
-            </Link>
-          </li>
+          {signedIn ? null : (
+            <li className="shrink-0 snap-start sm:hidden">
+              <Link
+                href="/auth/login"
+                className={cn(
+                  navLinkClass,
+                  "block whitespace-nowrap px-3 py-2",
+                )}
+              >
+                Log in
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
     </header>

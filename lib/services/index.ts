@@ -1,0 +1,36 @@
+/**
+ * Single place where the app picks its data implementations.
+ *
+ * Every screen talks to `api.*`, never to localStorage directly. To move to
+ * the Cloudflare backend, write `http*Service` objects that satisfy the same
+ * interfaces (fetching the Worker with `api.auth.getIdToken()` as a Bearer
+ * token) and swap them in here.
+ */
+import { type AiService, localAiService } from "./ai";
+import { type AuthService, localAuthService } from "./auth";
+import { type FormsService, localFormsService } from "./forms";
+import { localPlannerService, type PlannerService } from "./planner";
+import { localResponsesService, type ResponsesService } from "./responses";
+import { localSettingsService, type SettingsService } from "./settings";
+
+export const api: {
+  auth: AuthService;
+  forms: FormsService;
+  responses: ResponsesService;
+  settings: SettingsService;
+  ai: AiService;
+  planner: PlannerService;
+} = {
+  auth: localAuthService,
+  forms: localFormsService,
+  responses: localResponsesService,
+  settings: localSettingsService,
+  ai: localAiService,
+  planner: localPlannerService,
+};
+
+export * from "./types";
+
+/** Human-readable message for any thrown value. */
+export const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : "Something went wrong.";

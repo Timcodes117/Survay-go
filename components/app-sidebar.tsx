@@ -1,16 +1,14 @@
 "use client";
 
 import {
-  IconDatabase,
-  IconFileWord,
   IconFolder,
   IconHelp,
-  IconReport,
-  IconSearch,
+  IconLayoutGrid,
   IconSettings,
 } from "@tabler/icons-react";
 import { Users2, X } from "lucide-react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import * as React from "react";
 import { NavDocuments } from "@/components/nav-documents";
 import { NavMain } from "@/components/nav-main";
@@ -25,60 +23,38 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/contexts/auth";
+import { api, type FormSummary } from "@/lib/services";
 import { ScrollArea } from "./ui/scroll-area";
 
-const data = {
-  user: {
-    name: "shadcn",
-    email: "m@example.com",
+const navMainItems = [
+  {
+    title: "Assets",
+    url: "/dashboard/assets",
+    icon: IconFolder,
   },
-  navMain: [
-    {
-      title: "Assets",
-      url: "/dashboard/assets",
-      icon: IconFolder,
-    },
-    {
-      title: "People",
-      url: "/dashboard/people",
-      icon: Users2,
-    },
-  ],
-  navSecondary: [
-    {
-      title: "Settings",
-      url: "#",
-      icon: IconSettings,
-    },
-    {
-      title: "Get Help",
-      url: "#",
-      icon: IconHelp,
-    },
-    {
-      title: "Search",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
-  documents: [
-    {
-      name: "Data Library",
-      url: "#",
-      icon: IconDatabase,
-    },
-    {
-      name: "Reports",
-      url: "#",
-      icon: IconReport,
-    },
-    {
-      name: "Word Assistant",
-      url: "#",
-      icon: IconFileWord,
-    },
-  ],
-};
+  {
+    title: "People",
+    url: "/dashboard/people",
+    icon: Users2,
+  },
+];
+
+function useRecentForms(currentId: string | undefined) {
+  const [forms, setForms] = React.useState<FormSummary[]>([]);
+  React.useEffect(() => {
+    let cancelled = false;
+    void currentId;
+    api.forms
+      .list()
+      .then((list) => !cancelled && setForms(list.slice(0, 5)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentId]);
+  return forms;
+}
 
 type SidebarModalKey = "assets" | "people";
 
@@ -121,6 +97,22 @@ const sidebarModalRegistry: Record<
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const params = useParams<{ id?: string }>();
+  const { user, signOut } = useAuth();
+  const recentForms = useRecentForms(params.id);
+  const navSecondary = [
+    { title: "All forms", url: "/dashboard", icon: IconLayoutGrid },
+    ...(params.id
+      ? [
+          {
+            title: "Settings",
+            url: `/dashboard/${params.id}/settings`,
+            icon: IconSettings,
+          },
+        ]
+      : []),
+    { title: "Get Help", url: "/docs", icon: IconHelp },
+  ];
   const [activeModal, setActiveModal] = React.useState<SidebarModalKey | null>(
     null,
   );
@@ -169,7 +161,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <ScrollArea className="flex flex-1 h-[500px] pr-2 w-full overflow-x-hidden">
           <SidebarContent className="overflow-visible">
             <NavMain
-              items={data.navMain}
+              items={navMainItems}
               onItemSelect={(item) => {
                 const key = item.title.toLowerCase();
                 if (key === "assets") {
@@ -183,12 +175,27 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 return false;
               }}
             />
-            <NavDocuments items={data.documents} />
-            <NavSecondary items={data.navSecondary} className="mt-auto" />
+            <NavDocuments
+              items={recentForms.map((form) => ({
+                name: form.title,
+                url: `/dashboard/${form.id}/editor`,
+                active: form.id === params.id,
+              }))}
+            />
+            <NavSecondary items={navSecondary} className="mt-auto" />
           </SidebarContent>
         </ScrollArea>
         <SidebarFooter>
-          <NavUser user={data.user} />
+          {user ? (
+            <NavUser
+              user={{
+                name: user.name,
+                email: user.email,
+                avatar: user.avatarUrl,
+              }}
+              onSignOut={signOut}
+            />
+          ) : null}
         </SidebarFooter>
       </Sidebar>
 
