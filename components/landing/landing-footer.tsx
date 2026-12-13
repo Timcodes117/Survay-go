@@ -27,7 +27,6 @@ export function LandingFooter({ className }: LandingFooterProps) {
               className="inline-flex outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`${landingSite.name} home`}
             >
-              
               SURVAY GO
             </Link>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
@@ -75,7 +74,6 @@ export function LandingFooter({ className }: LandingFooterProps) {
           height={1000}
           className="w-full h-auto hidden dark:block opacity-50"
         />
- 
 
         <div className="mt-12 flex flex-col gap-4 border-t border-border/60 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">

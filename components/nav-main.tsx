@@ -197,34 +197,34 @@ function SortablePageItem({
         {isDropTarget && isOverMidpoint && (
           <span className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 rounded bg-primary" />
         )}
+        {/* Grip and chevron sit beside (not inside) the row button: nested <button>s are invalid HTML. */}
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          title="Drag to reorder page"
+          aria-label={`Reorder ${page.alias}`}
+          className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border/60 bg-muted/50 text-foreground/80 shadow-sm touch-none cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-70 focus-visible:opacity-100 transition-opacity"
+        >
+          <GripVertical size={14} />
+        </button>
+        <button
+          type="button"
+          aria-label={isOpen ? "Collapse page" : "Expand page"}
+          aria-expanded={isOpen}
+          className="inline-flex shrink-0 cursor-pointer items-center rounded-sm p-0.5 text-muted-foreground hover:bg-muted/80"
+          onClick={onChevronToggle}
+        >
+          <ChevronRight
+            className={`size-4 transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`}
+          />
+        </button>
         <SidebarMenuButton
           className="min-w-0 flex-1"
           type="button"
           onClick={onPageRowActivate}
           data-state={isOpen ? "open" : "closed"}
         >
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            onClick={(e) => e.stopPropagation()}
-            title="Drag to reorder page"
-            className="mr-1 inline-flex h-5 w-5 items-center justify-center rounded border border-border/60 bg-muted/50 text-foreground/80 shadow-sm touch-none cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-70 focus-visible:opacity-100 transition-opacity"
-          >
-            <GripVertical size={14} />
-          </button>
-          <span
-            role="presentation"
-            className="inline-flex shrink-0 cursor-pointer items-center rounded-sm p-0.5 text-muted-foreground hover:bg-muted/80"
-            onClick={(e) => {
-              e.stopPropagation();
-              onChevronToggle();
-            }}
-          >
-            <ChevronRight
-              className={`size-4 transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`}
-            />
-          </span>
           <InlineEditableText
             className="w-full truncate text-xs !bg-transparent !border-none !ring-0 focus:!bg-muted-foreground/5 rounded-xl px-2"
             displayClassName="block w-full truncate text-xs px-2 rounded-xl"
@@ -245,7 +245,11 @@ function SortablePageItem({
               <Plus size={16} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="start" className="min-w-[280px] p-2">
+          <DropdownMenuContent
+            side="right"
+            align="start"
+            className="min-w-[280px] p-2"
+          >
             <ElementPickerMenu onPick={onAddElement} />
           </DropdownMenuContent>
         </DropdownMenu>
@@ -339,19 +343,23 @@ function SortableElementItem({
         <SidebarMenuSubButton className="!px-0 min-w-0 pr-1" onClick={onSelect}>
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="text-muted-foreground">
-              {"type" in element && element.type in ELEMENT_ICON_BY_TYPE
-                ? React.createElement(
-                    ELEMENT_ICON_BY_TYPE[element.type as keyof typeof ELEMENT_ICON_BY_TYPE],
-                    { size: 12 },
-                  )
-                : <Shapes size={12} />}
+              {"type" in element && element.type in ELEMENT_ICON_BY_TYPE ? (
+                React.createElement(
+                  ELEMENT_ICON_BY_TYPE[
+                    element.type as keyof typeof ELEMENT_ICON_BY_TYPE
+                  ],
+                  { size: 12 },
+                )
+              ) : (
+                <Shapes size={12} />
+              )}
             </span>
             <InlineEditableText
               className="w-full max-w-full truncate text-xs px-2 border-none !bg-transparent !ring-0 focus:!bg-muted-foreground/5 rounded-xl"
               displayClassName="block w-full truncate text-xs px-2 rounded-xl cursor-default"
               value={displayAlias}
               fallbackValue="Untitled Field"
-            onFocusTarget={onSelect}
+              onFocusTarget={onSelect}
               onCommit={onAliasChange}
             />
           </div>
@@ -422,13 +430,15 @@ export function NavMain({
     const totalByAlias = new Map<string, number>();
 
     for (const element of elements) {
-      const baseAlias = (element.alias || "Untitled Field").trim() || "Untitled Field";
+      const baseAlias =
+        (element.alias || "Untitled Field").trim() || "Untitled Field";
       totalByAlias.set(baseAlias, (totalByAlias.get(baseAlias) ?? 0) + 1);
     }
 
     const displayById = new Map<string, string>();
     for (const element of elements) {
-      const baseAlias = (element.alias || "Untitled Field").trim() || "Untitled Field";
+      const baseAlias =
+        (element.alias || "Untitled Field").trim() || "Untitled Field";
       const nextIndex = (counts.get(baseAlias) ?? 0) + 1;
       counts.set(baseAlias, nextIndex);
       const hasDuplicates = (totalByAlias.get(baseAlias) ?? 0) > 1;
@@ -530,7 +540,8 @@ export function NavMain({
                   const sortedElements = [...page.elements].sort(
                     (a, b) => a.order - b.order,
                   );
-                  const displayAliases = getElementDisplayAliases(sortedElements);
+                  const displayAliases =
+                    getElementDisplayAliases(sortedElements);
                   return (
                     <SortablePageItem
                       key={page.id}

@@ -1,11 +1,11 @@
-import React from "react"
-import Link from "next/link"
+import Image from "next/image";
+import Link from "next/link";
 
 const Page = () => {
   return (
     <div className="w-full max-w-md">
       <div className="rounded-2xl  p-8">
-      <img
+        <Image
           src="/survay-go.svg"
           alt="Auth page visual"
           height={100}
@@ -13,7 +13,9 @@ const Page = () => {
           className="object-contain object-bottom mx-auto "
         />
         <div className="mb-6 space-y-1 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-black">Welcome back</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-black">
+            Welcome back
+          </h1>
           <p className="text-sm text-muted-foreground">
             Continue with your Google account or email.
           </p>
@@ -52,14 +54,13 @@ const Page = () => {
               placeholder="Enter your email"
               className="w-full rounded-lg border   text-black border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
-            
           </form>
           <button
-              type="submit"
-              className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-            >
-              Continue with email
-            </button>
+            type="submit"
+            className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Continue with email
+          </button>
 
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
@@ -73,7 +74,7 @@ const Page = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Page
+export default Page;

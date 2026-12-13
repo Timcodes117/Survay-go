@@ -1,10 +1,21 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  closestCenter,
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useApp } from "@/contexts/app";
 import type { FormField } from "@/lib/types";
 import { DraftInput, DraftTextarea } from "../form/draft-input";
@@ -58,6 +69,10 @@ const LABEL_TYPES = new Set([...INPUT_TYPES, "media"]);
 const ACCEPT_PRESETS: Record<string, readonly string[]> = {
   file: [".pdf", ".doc", ".docx"],
   image: ["image/jpeg", "image/png", "image/gif"],
+};
+const ACCEPT_ALL_LABELS: Record<string, string> = {
+  file: "All (.pdf, .doc, .docx)",
+  image: "All images (JPEG, PNG, GIF)",
 };
 
 const getAcceptPreset = (presets: readonly string[], accept?: string[]) => {
@@ -133,13 +148,8 @@ function SortableOptionRow({
   onChange: (next: string) => void;
   onRemove: () => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
 
   return (
     <div
@@ -188,7 +198,9 @@ export default function PropertiesPanel() {
 
   const selected = useMemo(() => {
     for (const page of formPages) {
-      const element = page.elements.find((item) => item.id === selectedElementId);
+      const element = page.elements.find(
+        (item) => item.id === selectedElementId,
+      );
       if (element) {
         return { pageId: page.id, element };
       }
@@ -269,10 +281,15 @@ export default function PropertiesPanel() {
   const optionIds = optionIdsRef.current;
 
   return (
-    <ScrollArea className="h-full w-full" viewportRef={propertiesScrollViewportRef}>
+    <ScrollArea
+      className="h-full w-full"
+      viewportRef={propertiesScrollViewportRef}
+    >
       <div className="space-y-4 p-3 px-8">
         <header className="pb-2 sticky top-0 bg-background z-10 border-b">
-          <p className="text-sm font-semibold">{element.alias || "Untitled element"}</p>
+          <p className="text-sm font-semibold">
+            {element.alias || "Untitled element"}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {element.type} · #{element.order}
           </p>
@@ -315,7 +332,7 @@ export default function PropertiesPanel() {
                   id="field-group-heading"
                   className={inputClassName}
                   placeholder="Main heading"
-                  value={"heading" in element ? element.heading ?? "" : ""}
+                  value={"heading" in element ? (element.heading ?? "") : ""}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -324,12 +341,15 @@ export default function PropertiesPanel() {
                   }
                 />
               </CompactField>
-              <CompactField id="field-group-text" label="Group description text">
+              <CompactField
+                id="field-group-text"
+                label="Group description text"
+              >
                 <DraftTextarea
                   id="field-group-text"
                   className={textAreaClassName}
                   placeholder="Supporting paragraph"
-                  value={"text" in element ? element.text ?? "" : ""}
+                  value={"text" in element ? (element.text ?? "") : ""}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -346,7 +366,7 @@ export default function PropertiesPanel() {
                 id="field-heading-text"
                 className={inputClassName}
                 placeholder="Heading text"
-                value={"label" in element ? element.label ?? "" : ""}
+                value={"label" in element ? (element.label ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -362,7 +382,7 @@ export default function PropertiesPanel() {
                 id="field-description-text"
                 className={textAreaClassName}
                 placeholder="Description text"
-                value={"text" in element ? element.text ?? "" : ""}
+                value={"text" in element ? (element.text ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -378,7 +398,7 @@ export default function PropertiesPanel() {
                 id="field-markdown-content"
                 className={textAreaClassName}
                 placeholder="Write markdown content (headings, links, lists...)"
-                value={"content" in element ? element.content ?? "" : ""}
+                value={"content" in element ? (element.content ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -396,7 +416,11 @@ export default function PropertiesPanel() {
             <div className="grid grid-cols-2 gap-3">
               <CompactField label="Fit">
                 <Select
-                  value={"imageFit" in element ? element.imageFit ?? "cover" : "cover"}
+                  value={
+                    "imageFit" in element
+                      ? (element.imageFit ?? "cover")
+                      : "cover"
+                  }
                   onValueChange={(value) =>
                     updateSelected((current) => ({
                       ...current,
@@ -416,7 +440,11 @@ export default function PropertiesPanel() {
 
               <CompactField label="Width">
                 <Select
-                  value={"imageWidth" in element ? element.imageWidth ?? "full" : "full"}
+                  value={
+                    "imageWidth" in element
+                      ? (element.imageWidth ?? "full")
+                      : "full"
+                  }
                   onValueChange={(value) =>
                     updateSelected((current) => ({
                       ...current,
@@ -448,12 +476,14 @@ export default function PropertiesPanel() {
                       : DEFAULT_MEDIA_IMAGE_HEIGHT_PX
                   }
                   onCommit={(nextValue) => {
-                    const n = Number(nextValue)
+                    const n = Number(nextValue);
                     updateSelected((current) => ({
                       ...current,
                       imageHeightPx:
-                        Number.isFinite(n) && n >= 1 ? Math.round(n) : undefined,
-                    }))
+                        Number.isFinite(n) && n >= 1
+                          ? Math.round(n)
+                          : undefined,
+                    }));
                   }}
                 />
               </CompactField>
@@ -470,12 +500,14 @@ export default function PropertiesPanel() {
                       : DEFAULT_MEDIA_IMAGE_BORDER_RADIUS_PX
                   }
                   onCommit={(nextValue) => {
-                    const n = Number(nextValue)
+                    const n = Number(nextValue);
                     updateSelected((current) => ({
                       ...current,
                       imageBorderRadiusPx:
-                        Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined,
-                    }))
+                        Number.isFinite(n) && n >= 0
+                          ? Math.round(n)
+                          : undefined,
+                    }));
                   }}
                 />
               </CompactField>
@@ -496,7 +528,7 @@ export default function PropertiesPanel() {
                   placeholder="e.g. 8"
                   type="number"
                   min={0}
-                  value={"gapY" in element ? element.gapY ?? 8 : 8}
+                  value={"gapY" in element ? (element.gapY ?? 8) : 8}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -567,15 +599,26 @@ export default function PropertiesPanel() {
                   const overIndex = optionIds.indexOf(String(over.id));
                   if (activeIndex < 0 || overIndex < 0) return;
 
-                  const nextOptions = arrayMove(currentOptions, activeIndex, overIndex);
-                  optionIdsRef.current = arrayMove(optionIdsRef.current, activeIndex, overIndex);
+                  const nextOptions = arrayMove(
+                    currentOptions,
+                    activeIndex,
+                    overIndex,
+                  );
+                  optionIdsRef.current = arrayMove(
+                    optionIdsRef.current,
+                    activeIndex,
+                    overIndex,
+                  );
                   updateSelected((current) => ({
                     ...current,
                     options: nextOptions,
                   }));
                 }}
               >
-                <SortableContext items={optionIds} strategy={verticalListSortingStrategy}>
+                <SortableContext
+                  items={optionIds}
+                  strategy={verticalListSortingStrategy}
+                >
                   {currentOptions.map((option, index) => (
                     <SortableOptionRow
                       key={optionIds[index]}
@@ -594,8 +637,12 @@ export default function PropertiesPanel() {
                       }}
                       onRemove={() => {
                         if (currentOptions.length <= 1) return;
-                        const nextOptions = currentOptions.filter((_, idx) => idx !== index);
-                        optionIdsRef.current = optionIdsRef.current.filter((_, idx) => idx !== index);
+                        const nextOptions = currentOptions.filter(
+                          (_, idx) => idx !== index,
+                        );
+                        optionIdsRef.current = optionIdsRef.current.filter(
+                          (_, idx) => idx !== index,
+                        );
                         updateSelected((current) => ({
                           ...current,
                           options: nextOptions,
@@ -627,7 +674,9 @@ export default function PropertiesPanel() {
             </div>
           </FieldBlock>
         ) : null}
-        {CHOICE_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {CHOICE_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         {ACCEPT_TYPES.has(element.type) ? (
           <FieldBlock
@@ -651,7 +700,7 @@ export default function PropertiesPanel() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">
-                    All ({acceptPresets.join(", ")})
+                    {ACCEPT_ALL_LABELS[element.type] ?? "All"}
                   </SelectItem>
                   {acceptPresets.map((preset) => (
                     <SelectItem key={preset} value={preset}>
@@ -663,7 +712,9 @@ export default function PropertiesPanel() {
             </CompactField>
           </FieldBlock>
         ) : null}
-        {ACCEPT_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {ACCEPT_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         {ACCEPT_TYPES.has(element.type) ? (
           <FieldBlock title="File size">
@@ -696,7 +747,7 @@ export default function PropertiesPanel() {
               <DraftInput
                 className={inputClassName}
                 placeholder="https://example.com/..."
-                value={"url" in element ? element.url ?? "" : ""}
+                value={"url" in element ? (element.url ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -707,7 +758,9 @@ export default function PropertiesPanel() {
             </CompactField>
           </FieldBlock>
         ) : null}
-        {URL_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {URL_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         <FieldBlock title="Visibility & Validation">
           <div className="flex items-center justify-between py-2 text-sm">

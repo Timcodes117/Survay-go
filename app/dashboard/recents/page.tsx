@@ -1,4 +1,4 @@
-import { TypographyH1, TypographyP } from "@/components/ui/typography"
+import { TypographyH1, TypographyP } from "@/components/ui/typography";
 
 export default function RecentsPage() {
   return (
@@ -9,7 +9,7 @@ export default function RecentsPage() {
           View your recent activity and updates.
         </TypographyP>
       </div>
-      
+
       <div className="rounded-lg border p-6">
         <h2 className="text-lg font-semibold mb-4">Recent Items</h2>
         <p className="text-muted-foreground">
@@ -17,6 +17,5 @@ export default function RecentsPage() {
         </p>
       </div>
     </div>
-  )
+  );
 }
-

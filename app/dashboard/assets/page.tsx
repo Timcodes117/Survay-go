@@ -1,4 +1,4 @@
-import { IconFolder } from "@tabler/icons-react"
+import { IconFolder } from "@tabler/icons-react";
 
 export default function AssetsPage() {
   return (
@@ -8,7 +8,9 @@ export default function AssetsPage() {
           <IconFolder className="size-6 text-muted-foreground" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Assets</h1>
-            <p className="text-sm text-muted-foreground">Manage reusable files, media, and resources for your forms.</p>
+            <p className="text-sm text-muted-foreground">
+              Manage reusable files, media, and resources for your forms.
+            </p>
           </div>
         </div>
 
@@ -19,5 +21,5 @@ export default function AssetsPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

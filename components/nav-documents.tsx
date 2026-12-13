@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import type * as React from "react";
 
 import {
   SidebarGroup,
@@ -8,16 +8,16 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export function NavDocuments({
   items,
 }: {
   items: {
-    name: string
-    url: string
-    icon: React.ElementType
-  }[]
+    name: string;
+    url: string;
+    icon: React.ElementType;
+  }[];
 }) {
   return (
     <SidebarGroup>
@@ -35,5 +35,5 @@ export function NavDocuments({
         ))}
       </SidebarMenu>
     </SidebarGroup>
-  )
+  );
 }

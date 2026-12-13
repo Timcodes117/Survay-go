@@ -1,29 +1,29 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import * as RechartsPrimitive from "recharts"
+import * as React from "react";
+import * as RechartsPrimitive from "recharts";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 type ChartConfig = {
   [k: string]: {
-    label?: React.ReactNode
-    color?: string
-  }
-}
+    label?: React.ReactNode;
+    color?: string;
+  };
+};
 
 type ChartContextProps = {
-  config: ChartConfig
-}
+  config: ChartConfig;
+};
 
-const ChartContext = React.createContext<ChartContextProps | null>(null)
+const ChartContext = React.createContext<ChartContextProps | null>(null);
 
 function useChart() {
-  const context = React.useContext(ChartContext)
+  const context = React.useContext(ChartContext);
   if (!context) {
-    throw new Error("useChart must be used within a <ChartContainer />")
+    throw new Error("useChart must be used within a <ChartContainer />");
   }
-  return context
+  return context;
 }
 
 function ChartContainer({
@@ -33,11 +33,13 @@ function ChartContainer({
   config,
   ...props
 }: React.ComponentProps<"div"> & {
-  config: ChartConfig
-  children: React.ComponentProps<typeof RechartsPrimitive.ResponsiveContainer>["children"]
+  config: ChartConfig;
+  children: React.ComponentProps<
+    typeof RechartsPrimitive.ResponsiveContainer
+  >["children"];
 }) {
-  const uniqueId = React.useId()
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`
+  const uniqueId = React.useId();
+  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -51,17 +53,24 @@ function ChartContainer({
         {...props}
       >
         <ChartStyle id={chartId} config={config} />
-        <RechartsPrimitive.ResponsiveContainer>{children}</RechartsPrimitive.ResponsiveContainer>
+        <RechartsPrimitive.ResponsiveContainer
+          // Avoids the "width(-1) and height(-1)" warning before the first measure.
+          initialDimension={{ width: 320, height: 200 }}
+        >
+          {children}
+        </RechartsPrimitive.ResponsiveContainer>
       </div>
     </ChartContext.Provider>
-  )
+  );
 }
 
 function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
-  const colorConfig = Object.entries(config).filter(([, itemConfig]) => itemConfig.color)
+  const colorConfig = Object.entries(config).filter(
+    ([, itemConfig]) => itemConfig.color,
+  );
 
   if (!colorConfig.length) {
-    return null
+    return null;
   }
 
   return (
@@ -71,14 +80,14 @@ function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
 [data-chart=${id}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    return `  --color-${key}: ${itemConfig.color};`
+    return `  --color-${key}: ${itemConfig.color};`;
   })
   .join("\n")}
 }
 `,
       }}
     />
-  )
+  );
 }
 
 function ChartTooltip({
@@ -86,35 +95,43 @@ function ChartTooltip({
   payload,
   className,
 }: {
-  active?: boolean
+  active?: boolean;
   payload?: Array<{
-    dataKey?: string | number
-    value?: string | number
-  }>
-  className?: string
+    dataKey?: string | number;
+    value?: string | number;
+  }>;
+  className?: string;
 }) {
-  const { config } = useChart()
+  const { config } = useChart();
 
   if (!active || !payload?.length) {
-    return null
+    return null;
   }
 
   return (
-    <div className={cn("rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md", className)}>
+    <div
+      className={cn(
+        "rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-md",
+        className,
+      )}
+    >
       {payload.map((item) => {
-        const key = item.dataKey as string
-        const label = config[key]?.label ?? key
-        const value = typeof item.value === "number" ? item.value.toLocaleString() : item.value
+        const key = item.dataKey as string;
+        const label = config[key]?.label ?? key;
+        const value =
+          typeof item.value === "number"
+            ? item.value.toLocaleString()
+            : item.value;
 
         return (
           <div key={key} className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">{label}</span>
             <span className="font-medium">{value}</span>
           </div>
-        )
+        );
       })}
     </div>
-  )
+  );
 }
 
-export { ChartContainer, ChartTooltip, type ChartConfig }
+export { ChartContainer, ChartTooltip, type ChartConfig };

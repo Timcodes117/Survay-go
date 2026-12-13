@@ -1,28 +1,28 @@
-import type { BaseField } from "./base"
+import type { BaseField } from "./base";
 
 export interface TextInputField extends BaseField {
-  type: "text"
+  type: "text";
 }
 
 export interface TextAreaField extends BaseField {
-  type: "textarea"
+  type: "textarea";
 }
 
 export interface NumberInputField extends BaseField {
-  type: "number"
-  min?: number
-  max?: number
-  step?: number
+  type: "number";
+  min?: number;
+  max?: number;
+  step?: number;
 }
 
 export interface EmailInputField extends BaseField {
-  type: "email"
+  type: "email";
 }
 
 export interface PasswordInputField extends BaseField {
-  type: "password"
+  type: "password";
 }
 
 export interface PhoneInputField extends BaseField {
-  type: "phone"
+  type: "phone";
 }

@@ -1,8 +1,6 @@
-import React from 'react'
-
 interface ChatBubbleProps {
-  message: string
-  isAI?: boolean
+  message: string;
+  isAI?: boolean;
 }
 
 const ChatBubble = ({ message, isAI = false }: ChatBubbleProps) => {
@@ -11,7 +9,7 @@ const ChatBubble = ({ message, isAI = false }: ChatBubbleProps) => {
       <div className="w-full py-2">
         <p className="text-sm">{message}</p>
       </div>
-    )
+    );
   }
 
   return (
@@ -20,7 +18,7 @@ const ChatBubble = ({ message, isAI = false }: ChatBubbleProps) => {
         <p className="text-sm">{message}</p>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ChatBubble
+export default ChatBubble;

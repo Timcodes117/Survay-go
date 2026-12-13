@@ -28,7 +28,7 @@ export default function Page() {
     <div className="min-h-dvh bg-background text-foreground">
       <LandingNav logoSrc={logoSrc} />
       <main>
-        <LandingHero logoSrc={logoSrc} />
+        <LandingHero />
         <FloatingBrandIcons />
         <UserFlowsSection />
         <BentoHighlightsSection />

@@ -1,29 +1,21 @@
-"use client"
+"use client";
 
-import * as React from "react"
 import {
-  IconCamera,
-  IconChartBar,
-  IconDashboard,
   IconDatabase,
-  IconFileAi,
-  IconFileDescription,
   IconFileWord,
   IconFolder,
   IconHelp,
-  IconInnerShadowTop,
-  IconListDetails,
-  IconPencilCog,
   IconReport,
   IconSearch,
   IconSettings,
-  IconUsers,
-} from "@tabler/icons-react"
-
-import { NavDocuments } from "@/components/nav-documents"
-import { NavMain } from "@/components/nav-main"
-import { NavSecondary } from "@/components/nav-secondary"
-import { NavUser } from "@/components/nav-user"
+} from "@tabler/icons-react";
+import { Users2, X } from "lucide-react";
+import Link from "next/link";
+import * as React from "react";
+import { NavDocuments } from "@/components/nav-documents";
+import { NavMain } from "@/components/nav-main";
+import { NavSecondary } from "@/components/nav-secondary";
+import { NavUser } from "@/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
@@ -32,15 +24,13 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
-import { PencilRuler, Users2, X } from "lucide-react"
-import { ScrollArea } from "./ui/scroll-area"
+} from "@/components/ui/sidebar";
+import { ScrollArea } from "./ui/scroll-area";
 
 const data = {
   user: {
     name: "shadcn",
     email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
   },
   navMain: [
     {
@@ -53,7 +43,6 @@ const data = {
       url: "/dashboard/people",
       icon: Users2,
     },
-   
   ],
   navSecondary: [
     {
@@ -89,32 +78,34 @@ const data = {
       icon: IconFileWord,
     },
   ],
-}
+};
 
-type SidebarModalKey = "assets" | "people"
+type SidebarModalKey = "assets" | "people";
 
 function AssetsModalContent() {
   return (
     <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-      Assets modal content placeholder. Build your asset picker, folders, and uploads here.
+      Assets modal content placeholder. Build your asset picker, folders, and
+      uploads here.
     </div>
-  )
+  );
 }
 
 function ContactsModalContent() {
   return (
     <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-      Contacts modal content placeholder. Build your team, roles, and invite workflow here.
+      Contacts modal content placeholder. Build your team, roles, and invite
+      workflow here.
     </div>
-  )
+  );
 }
 
 const sidebarModalRegistry: Record<
   SidebarModalKey,
   {
-    title: string
-    description: string
-    Content: React.ComponentType
+    title: string;
+    description: string;
+    Content: React.ComponentType;
   }
 > = {
   assets: {
@@ -127,20 +118,24 @@ const sidebarModalRegistry: Record<
     description: "Manage collaborators, contacts, and workspace access.",
     Content: ContactsModalContent,
   },
-}
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const [activeModal, setActiveModal] = React.useState<SidebarModalKey | null>(null)
-  const activeModalConfig = activeModal ? sidebarModalRegistry[activeModal] : null
+  const [activeModal, setActiveModal] = React.useState<SidebarModalKey | null>(
+    null,
+  );
+  const activeModalConfig = activeModal
+    ? sidebarModalRegistry[activeModal]
+    : null;
 
   React.useEffect(() => {
-    if (!activeModal) return
+    if (!activeModal) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setActiveModal(null)
-    }
-    window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [activeModal])
+      if (event.key === "Escape") setActiveModal(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeModal]);
 
   return (
     <>
@@ -162,34 +157,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 asChild
                 className="data-[slot=sidebar-menu-button]:!p-2.5 my-2"
               >
-                <a href="#">
-                  <span className="text-3xl  !font-[TurretRoad]">Survay Go</span>
-                </a>
+                <Link href="/">
+                  <span className="text-3xl  !font-[TurretRoad]">
+                    Survay Go
+                  </span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-          <ScrollArea className="flex flex-1 h-[500px] pr-2 w-full overflow-x-hidden">
-        <SidebarContent className="overflow-visible">
-          <NavMain
-            items={data.navMain}
-            onItemSelect={(item) => {
-              const key = item.title.toLowerCase()
-              if (key === "assets") {
-                setActiveModal("assets")
-                return true
-              }
-              if (key === "people" || key === "contacts") {
-                setActiveModal("people")
-                return true
-              }
-              return false
-            }}
-          />
-          <NavDocuments items={data.documents} />
-          <NavSecondary items={data.navSecondary} className="mt-auto" />
-        </SidebarContent>
-          </ScrollArea>
+        <ScrollArea className="flex flex-1 h-[500px] pr-2 w-full overflow-x-hidden">
+          <SidebarContent className="overflow-visible">
+            <NavMain
+              items={data.navMain}
+              onItemSelect={(item) => {
+                const key = item.title.toLowerCase();
+                if (key === "assets") {
+                  setActiveModal("assets");
+                  return true;
+                }
+                if (key === "people" || key === "contacts") {
+                  setActiveModal("people");
+                  return true;
+                }
+                return false;
+              }}
+            />
+            <NavDocuments items={data.documents} />
+            <NavSecondary items={data.navSecondary} className="mt-auto" />
+          </SidebarContent>
+        </ScrollArea>
         <SidebarFooter>
           <NavUser user={data.user} />
         </SidebarFooter>
@@ -229,5 +226,5 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </div>
       )}
     </>
-  )
+  );
 }

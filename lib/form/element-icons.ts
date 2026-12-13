@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { LucideIcon } from "lucide-react";
 import {
   AlignLeft,
   Baseline,
@@ -12,8 +12,8 @@ import {
   Heading,
   Image,
   Link2,
-  Mail,
   ListChecks,
+  Mail,
   MapPin,
   Minus,
   Phone,
@@ -21,8 +21,8 @@ import {
   Rows2,
   Sigma,
   Type,
-} from "lucide-react"
-import type { AddableFieldType } from "./factories"
+} from "lucide-react";
+import type { AddableFieldType } from "./factories";
 
 export const ELEMENT_ICON_BY_TYPE: Record<AddableFieldType, LucideIcon> = {
   headingDescriptionGroup: Rows2,
@@ -46,4 +46,4 @@ export const ELEMENT_ICON_BY_TYPE: Record<AddableFieldType, LucideIcon> = {
   time: Clock3,
   address: MapPin,
   url: Link2,
-}
+};

@@ -1,7 +1,12 @@
-import React from "react"
-import Link from "next/link"
+import Image from "next/image";
+import Link from "next/link";
+import type React from "react";
 
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex min-h-dvh w-full flex-col lg:flex-row">
       {/* Left: brand panel — hidden on small screens so the form stays primary */}
@@ -29,17 +34,29 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         />
 
         <div className="relative z-10 flex h-full min-h-dvh flex-col px-10 py-8 lg:px-14 lg:py-10">
-          <Link href="/" className="inline-flex w-fit shrink-0 items-center gap-2 outline-none ring-offset-2 ring-offset-[#0a0a0c] focus-visible:ring-2 focus-visible:ring-emerald-400/80">
-            <img src="/logo-white.svg" alt="Survay Go" className="h-8 w-auto" width={120} height={32} />
+          <Link
+            href="/"
+            className="inline-flex w-fit shrink-0 items-center gap-2 outline-none ring-offset-2 ring-offset-[#0a0a0c] focus-visible:ring-2 focus-visible:ring-emerald-400/80"
+          >
+            <Image
+              src="/logo-white.svg"
+              alt="Survay Go"
+              className="h-8 w-auto"
+              width={120}
+              height={32}
+            />
           </Link>
 
           <div className="flex w-full max-w-lg flex-1 flex-col items-start justify-end pb-8 text-left lg:pb-10">
-            <p className="text-sm font-medium tracking-wide text-white/75">Welcome to</p>
+            <p className="text-sm font-medium tracking-wide text-white/75">
+              Welcome to
+            </p>
             <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">
               Survay Go Community
             </h1>
             <p className="mt-3 text-[15px] leading-snug text-white/65">
-              Home to builders who ship smarter forms, surveys, and workflows—without the busywork.
+              Home to builders who ship smarter forms, surveys, and
+              workflows—without the busywork.
             </p>
             <Link
               href="/"
@@ -58,5 +75,5 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </div>
       </main>
     </div>
-  )
+  );
 }

@@ -6,19 +6,14 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import {
-  landingHero,
-  landingSite,
-  landingTrustedBrands,
-} from "@/lib/content/landing";
+import { landingHero } from "@/lib/content/landing";
 import { cn } from "@/lib/utils";
 
 type LandingHeroProps = {
-  logoSrc: string;
   className?: string;
 };
 
-export function LandingHero({ logoSrc, className }: LandingHeroProps) {
+export function LandingHero({ className }: LandingHeroProps) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -31,7 +26,6 @@ export function LandingHero({ logoSrc, className }: LandingHeroProps) {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-           
           <motion.h1
             id="hero-heading"
             initial={reduceMotion ? false : { opacity: 0, y: 16 }}

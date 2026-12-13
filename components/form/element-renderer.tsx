@@ -114,9 +114,8 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
   const textInputProps = {
     disabled,
     value: asString(value),
-    onChange: (
-      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-    ) => handleChange(e.target.value),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      handleChange(e.target.value),
     className: "placeholder:text-muted-foreground",
   };
 
@@ -124,11 +123,19 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
     switch (element.type) {
       case "text":
         return (
-          <Input type="text" placeholder={element.placeholder} {...textInputProps} />
+          <Input
+            type="text"
+            placeholder={element.placeholder}
+            {...textInputProps}
+          />
         );
       case "email":
         return (
-          <Input type="email" placeholder={element.placeholder} {...textInputProps} />
+          <Input
+            type="email"
+            placeholder={element.placeholder}
+            {...textInputProps}
+          />
         );
       case "password":
         return (
@@ -140,11 +147,19 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
         );
       case "phone":
         return (
-          <Input type="tel" placeholder={element.placeholder} {...textInputProps} />
+          <Input
+            type="tel"
+            placeholder={element.placeholder}
+            {...textInputProps}
+          />
         );
       case "url":
         return (
-          <Input type="url" placeholder={element.placeholder} {...textInputProps} />
+          <Input
+            type="url"
+            placeholder={element.placeholder}
+            {...textInputProps}
+          />
         );
       case "date":
         return <Input type="date" {...textInputProps} />;
@@ -157,7 +172,9 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
             placeholder={element.placeholder}
             {...textInputProps}
             value={
-              typeof value === "number" || typeof value === "string" ? value : ""
+              typeof value === "number" || typeof value === "string"
+                ? value
+                : ""
             }
             min={element.min}
             max={element.max}
@@ -165,7 +182,9 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
           />
         );
       case "textarea":
-        return <Textarea placeholder={element.placeholder} {...textInputProps} />;
+        return (
+          <Textarea placeholder={element.placeholder} {...textInputProps} />
+        );
       case "address":
         return (
           <Textarea

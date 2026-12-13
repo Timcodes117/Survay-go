@@ -1,6 +1,10 @@
-import { useCallback } from "react"
-import { useApp } from "@/contexts/app"
-import { createField, createPage, type AddableFieldType } from "@/lib/form/factories"
+import { useCallback } from "react";
+import { useApp } from "@/contexts/app";
+import {
+  type AddableFieldType,
+  createField,
+  createPage,
+} from "@/lib/form/factories";
 
 export function useFormBuilderActions() {
   const {
@@ -12,45 +16,45 @@ export function useFormBuilderActions() {
     setSelectedElementId,
     setRightPanelTab,
     focusFormPageInEditor,
-  } = useApp()
+  } = useApp();
 
   const addPage = useCallback(() => {
-    const nextPage = createPage(formPages.length + 1)
-    setFormPages((prevPages) => [...prevPages, nextPage])
-    focusFormPageInEditor(nextPage.id)
-    return nextPage.id
-  }, [focusFormPageInEditor, formPages.length, setFormPages])
+    const nextPage = createPage(formPages.length + 1);
+    setFormPages((prevPages) => [...prevPages, nextPage]);
+    focusFormPageInEditor(nextPage.id);
+    return nextPage.id;
+  }, [focusFormPageInEditor, formPages.length, setFormPages]);
 
   const removePage = useCallback(
     (pageId: string) => {
-      if (formPages.length <= 1) return
+      if (formPages.length <= 1) return;
 
-      const removedPage = formPages.find((page) => page.id === pageId)
+      const removedPage = formPages.find((page) => page.id === pageId);
       const selectionOnRemovedPage = removedPage?.elements.some(
         (element) => element.id === selectedElementId,
-      )
+      );
 
       if (selectionOnRemovedPage) {
-        setSelectedElementId(null)
+        setSelectedElementId(null);
       }
 
-      const removedIndex = formPages.findIndex((page) => page.id === pageId)
-      if (removedIndex < 0) return
+      const removedIndex = formPages.findIndex((page) => page.id === pageId);
+      if (removedIndex < 0) return;
 
       const nextPages = formPages
         .filter((page) => page.id !== pageId)
-        .map((page, index) => ({ ...page, order: index + 1 }))
+        .map((page, index) => ({ ...page, order: index + 1 }));
 
-      setFormPages(nextPages)
+      setFormPages(nextPages);
 
       if (currentPageId === pageId) {
         // Focus the page that took the removed page's place (or the new last page).
         const nextId =
-          nextPages[Math.min(removedIndex, nextPages.length - 1)]?.id ?? null
+          nextPages[Math.min(removedIndex, nextPages.length - 1)]?.id ?? null;
         if (nextId) {
-          focusFormPageInEditor(nextId)
+          focusFormPageInEditor(nextId);
         } else {
-          setCurrentPageId(null)
+          setCurrentPageId(null);
         }
       }
     },
@@ -63,67 +67,67 @@ export function useFormBuilderActions() {
       setFormPages,
       setSelectedElementId,
     ],
-  )
+  );
 
   const addElementToPage = useCallback(
     (pageId: string, type: AddableFieldType = "text") => {
-      let nextElementId: string | null = null
+      let nextElementId: string | null = null;
 
       setFormPages((prevPages) =>
         prevPages.map((page) => {
-          if (page.id !== pageId) return page
-          const nextElement = createField(type, page.elements.length + 1)
-          nextElementId = nextElement.id
+          if (page.id !== pageId) return page;
+          const nextElement = createField(type, page.elements.length + 1);
+          nextElementId = nextElement.id;
           return {
             ...page,
             elements: [...page.elements, nextElement],
-          }
+          };
         }),
-      )
+      );
 
       if (nextElementId) {
-        setSelectedElementId(nextElementId)
-        setRightPanelTab("properties")
+        setSelectedElementId(nextElementId);
+        setRightPanelTab("properties");
       }
     },
     [setFormPages, setRightPanelTab, setSelectedElementId],
-  )
+  );
 
   const addElementToCurrentPage = useCallback(
     (type: AddableFieldType) => {
-      const targetPageId = currentPageId ?? formPages[0]?.id ?? addPage()
-      if (!targetPageId) return
+      const targetPageId = currentPageId ?? formPages[0]?.id ?? addPage();
+      if (!targetPageId) return;
 
       if (!formPages.some((page) => page.id === targetPageId)) {
-        setCurrentPageId(targetPageId)
+        setCurrentPageId(targetPageId);
       }
 
-      addElementToPage(targetPageId, type)
+      addElementToPage(targetPageId, type);
     },
     [addElementToPage, addPage, currentPageId, formPages, setCurrentPageId],
-  )
+  );
 
   const removeElementFromPage = useCallback(
     (pageId: string, elementId: string) => {
       setFormPages((prevPages) =>
         prevPages.map((page) => {
-          if (page.id !== pageId) return page
+          if (page.id !== pageId) return page;
           const nextElements = page.elements
             .filter((element) => element.id !== elementId)
-            .map((element, index) => ({ ...element, order: index + 1 }))
+            .map((element, index) => ({ ...element, order: index + 1 }));
           return {
             ...page,
             elements: nextElements,
-          }
+          };
         }),
-      )
+      );
 
       if (selectedElementId === elementId) {
-        setSelectedElementId(null)
+        setSelectedElementId(null);
       }
     },
     [selectedElementId, setFormPages, setSelectedElementId],
-  )
+  );
 
   return {
     addPage,
@@ -131,5 +135,5 @@ export function useFormBuilderActions() {
     addElementToPage,
     addElementToCurrentPage,
     removeElementFromPage,
-  }
+  };
 }
