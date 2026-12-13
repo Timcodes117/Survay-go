@@ -1,11 +1,15 @@
 import type { DragEndEvent } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { FormPage } from "@/lib/types";
 
-type SetFormPages = (
-  updater: ((prevPages: FormPage[]) => FormPage[]) | FormPage[],
-) => void;
+type SetFormPages = (updater: SetStateAction<FormPage[]>) => void;
 
 export function useNavMainState(
   formPages: FormPage[],
@@ -72,16 +76,11 @@ export function useNavMainState(
     );
   };
 
+  // Pages and each page's elements live in separate DndContexts, so an event
+  // here only ever involves items of one list. Ids are matched against that
+  // list rather than by prefix, so any id format (e.g. backend UUIDs) works.
   const handlePageDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    if (
-      typeof active.id !== "string" ||
-      typeof over.id !== "string" ||
-      !active.id.startsWith("page-") ||
-      !over.id.startsWith("page-")
-    ) {
-      return;
-    }
 
     setFormPages((prevPages) => {
       const pagesByOrder = [...prevPages].sort((a, b) => a.order - b.order);
@@ -100,14 +99,6 @@ export function useNavMainState(
     (pageId: string) =>
     ({ active, over }: DragEndEvent) => {
       if (!over || active.id === over.id) return;
-      if (
-        typeof active.id !== "string" ||
-        typeof over.id !== "string" ||
-        !active.id.startsWith("el-") ||
-        !over.id.startsWith("el-")
-      ) {
-        return;
-      }
 
       setFormPages((prevPages) =>
         prevPages.map((page) => {

@@ -56,9 +56,7 @@ export function CommentConnectorOverlay({
     window.addEventListener("resize", onMove);
 
     const ro =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(onMove)
-        : null;
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onMove) : null;
     const a = anchorRef.current;
     const p = panelRef.current;
     if (a) ro?.observe(a);
@@ -75,7 +73,11 @@ export function CommentConnectorOverlay({
   if (!open || !path || typeof document === "undefined") return null;
 
   return createPortal(
-    <svg className="pointer-events-none fixed inset-0 z-[215]" aria-hidden>
+    <svg
+      className="pointer-events-none fixed inset-0 z-[215]"
+      aria-hidden="true"
+      role="presentation"
+    >
       <path
         d={path}
         fill="none"

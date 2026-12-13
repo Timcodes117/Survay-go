@@ -1,4 +1,4 @@
-import { Users2 } from "lucide-react"
+import { Users2 } from "lucide-react";
 
 export default function PeoplePage() {
   return (
@@ -8,7 +8,9 @@ export default function PeoplePage() {
           <Users2 className="size-6 text-muted-foreground" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">People</h1>
-            <p className="text-sm text-muted-foreground">Manage collaborators, roles, and access to your workspace.</p>
+            <p className="text-sm text-muted-foreground">
+              Manage collaborators, roles, and access to your workspace.
+            </p>
           </div>
         </div>
 
@@ -19,5 +21,5 @@ export default function PeoplePage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

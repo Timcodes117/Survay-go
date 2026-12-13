@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { LucideIcon } from "lucide-react";
 import {
   AlignLeft,
   Baseline,
@@ -13,14 +13,16 @@ import {
   Image,
   Link2,
   ListChecks,
+  Mail,
   MapPin,
   Minus,
+  Phone,
   Pilcrow,
   Rows2,
   Sigma,
   Type,
-} from "lucide-react"
-import type { AddableFieldType } from "./factories"
+} from "lucide-react";
+import type { AddableFieldType } from "./factories";
 
 export const ELEMENT_ICON_BY_TYPE: Record<AddableFieldType, LucideIcon> = {
   headingDescriptionGroup: Rows2,
@@ -33,8 +35,8 @@ export const ELEMENT_ICON_BY_TYPE: Record<AddableFieldType, LucideIcon> = {
   text: Type,
   textarea: Baseline,
   number: Sigma,
-  email: Link2,
-  phone: File,
+  email: Mail,
+  phone: Phone,
   radio: ListChecks,
   checkbox: CheckSquare,
   select: ChevronDownSquare,
@@ -44,4 +46,4 @@ export const ELEMENT_ICON_BY_TYPE: Record<AddableFieldType, LucideIcon> = {
   time: Clock3,
   address: MapPin,
   url: Link2,
-}
+};

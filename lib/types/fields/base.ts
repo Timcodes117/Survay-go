@@ -12,5 +12,3 @@ export interface BaseField {
   helpText?: string;
   visible?: boolean;
 }
-
-

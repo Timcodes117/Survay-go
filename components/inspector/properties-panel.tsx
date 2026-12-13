@@ -1,13 +1,24 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  closestCenter,
+  DndContext,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useApp } from "@/contexts/app";
 import type { FormField } from "@/lib/types";
-import { Input } from "../ui/input";
+import { DraftInput, DraftTextarea } from "../form/draft-input";
 import { Label } from "../ui/label";
 import { ScrollArea } from "../ui/scroll-area";
 import {
@@ -18,7 +29,6 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Switch } from "../ui/switch";
-import { Textarea } from "../ui/textarea";
 
 const CHOICE_TYPES = new Set(["radio", "checkbox", "select"]);
 const PLACEHOLDER_TYPES = new Set([
@@ -32,27 +42,52 @@ const PLACEHOLDER_TYPES = new Set([
 ]);
 const URL_TYPES = new Set(["media", "url"]);
 const ACCEPT_TYPES = new Set(["file", "image"]);
-const MEDIA_TYPES = new Set(["media"]);
 const DEFAULT_MEDIA_IMAGE_HEIGHT_PX = 240;
 const DEFAULT_MEDIA_IMAGE_BORDER_RADIUS_PX = 8;
-const GROUPED_HEADING_TYPES = new Set(["headingDescriptionGroup"]);
-const HEADING_TYPES = new Set(["heading"]);
-const DESCRIPTION_TYPES = new Set(["description"]);
-const MARKDOWN_TYPES = new Set(["markdown"]);
-const REQUIRED_ACCEPT_TYPES = [".pdf", ".doc", ".docx"] as const;
+/** Input fields that collect an answer (and so have a label and can be required). */
+const INPUT_TYPES = new Set([
+  "text",
+  "textarea",
+  "number",
+  "email",
+  "password",
+  "phone",
+  "radio",
+  "checkbox",
+  "select",
+  "file",
+  "image",
+  "signature",
+  "date",
+  "time",
+  "address",
+  "url",
+]);
+const LABEL_TYPES = new Set([...INPUT_TYPES, "media"]);
 
-const getAcceptPreset = (accept?: string[]) => {
+/** Accepted-type presets per upload field; "all" means every listed type. */
+const ACCEPT_PRESETS: Record<string, readonly string[]> = {
+  file: [".pdf", ".doc", ".docx"],
+  image: ["image/jpeg", "image/png", "image/gif"],
+};
+const ACCEPT_ALL_LABELS: Record<string, string> = {
+  file: "All (.pdf, .doc, .docx)",
+  image: "All images (JPEG, PNG, GIF)",
+};
+
+const getAcceptPreset = (presets: readonly string[], accept?: string[]) => {
   if (!accept || accept.length === 0) return "all";
-  const normalized = Array.from(new Set(accept.map((item) => item.toLowerCase())));
-  const isAllPreset =
-    REQUIRED_ACCEPT_TYPES.every((item) => normalized.includes(item)) &&
-    normalized.length === REQUIRED_ACCEPT_TYPES.length;
-  if (isAllPreset) return "all";
-  if (normalized.length === 1 && REQUIRED_ACCEPT_TYPES.includes(normalized[0] as (typeof REQUIRED_ACCEPT_TYPES)[number])) {
+  const normalized = Array.from(
+    new Set(accept.map((item) => item.toLowerCase())),
+  );
+  if (normalized.length === 1 && presets.includes(normalized[0])) {
     return normalized[0];
   }
   return "all";
 };
+
+const newOptionId = () =>
+  `option-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
 function FieldBlock({
   title,
@@ -96,111 +131,6 @@ function CompactField({
   );
 }
 
-function DraftInput({
-  value,
-  onCommit,
-  className,
-  id,
-  type = "text",
-  min,
-  placeholder,
-}: {
-  value: string | number;
-  onCommit: (next: string) => void;
-  className?: string;
-  id?: string;
-  type?: string;
-  min?: number;
-  placeholder?: string;
-}) {
-  const [draft, setDraft] = useState(String(value ?? ""));
-  const focusedRef = useRef(false);
-
-  useEffect(() => {
-    if (!focusedRef.current) {
-      setDraft(String(value ?? ""));
-    }
-  }, [value]);
-
-  const commit = () => {
-    onCommit(draft);
-  };
-
-  return (
-    <Input
-      id={id}
-      type={type}
-      min={min}
-      placeholder={placeholder}
-      className={className}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={() => {
-        focusedRef.current = true;
-      }}
-      onBlur={() => {
-        commit();
-        focusedRef.current = false;
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          (e.target as HTMLInputElement).blur();
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setDraft(String(value ?? ""));
-        }
-      }}
-    />
-  );
-}
-
-function DraftTextarea({
-  value,
-  onCommit,
-  className,
-  id,
-  placeholder,
-}: {
-  value: string;
-  onCommit: (next: string) => void;
-  className?: string;
-  id?: string;
-  placeholder?: string;
-}) {
-  const [draft, setDraft] = useState(value ?? "");
-
-  useEffect(() => {
-    setDraft(value ?? "");
-  }, [value]);
-
-  const commit = () => {
-    onCommit(draft);
-  };
-
-  return (
-    <Textarea
-      id={id}
-      placeholder={placeholder}
-      className={className}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          commit();
-        }
-        if (e.key === "Escape") {
-          e.preventDefault();
-          setDraft(value ?? "");
-        }
-      }}
-    />
-  );
-}
-
 function SortableOptionRow({
   id,
   value,
@@ -218,13 +148,8 @@ function SortableOptionRow({
   onChange: (next: string) => void;
   onRemove: () => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-  } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id });
 
   return (
     <div
@@ -273,7 +198,9 @@ export default function PropertiesPanel() {
 
   const selected = useMemo(() => {
     for (const page of formPages) {
-      const element = page.elements.find((item) => item.id === selectedElementId);
+      const element = page.elements.find(
+        (item) => item.id === selectedElementId,
+      );
       if (element) {
         return { pageId: page.id, element };
       }
@@ -286,6 +213,7 @@ export default function PropertiesPanel() {
     updateElementById(selected.pageId, selected.element.id, updater);
   };
   const optionIdsRef = useRef<string[]>([]);
+  const optionIdsOwnerRef = useRef<string | null>(null);
   const propertiesScrollViewportRef = useRef<HTMLDivElement | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -326,20 +254,26 @@ export default function PropertiesPanel() {
     "options" in element && Array.isArray(element.options)
       ? element.options
       : [];
-  const acceptPreset =
-    "accept" in element && Array.isArray(element.accept)
-      ? getAcceptPreset(element.accept)
-      : "all";
+  const acceptPresets = ACCEPT_PRESETS[element.type] ?? [];
+  const acceptPreset = getAcceptPreset(
+    acceptPresets,
+    "accept" in element ? element.accept : undefined,
+  );
 
   const inputClassName =
     "h-8 rounded-md border-0 bg-zinc-100 dark:bg-zinc-800/80 text-sm shadow-none focus-visible:ring-1 focus-visible:ring-ring";
   const textAreaClassName =
     "min-h-[76px] rounded-md border-0 bg-zinc-100 dark:bg-zinc-800/80 text-sm shadow-none focus-visible:ring-1 focus-visible:ring-ring";
   const currentOptions = optionsValue.length > 0 ? optionsValue : ["Option 1"];
+  // Stable drag ids for option rows; reset when another element is selected.
+  if (optionIdsOwnerRef.current !== element.id) {
+    optionIdsOwnerRef.current = element.id;
+    optionIdsRef.current = [];
+  }
   if (optionIdsRef.current.length < currentOptions.length) {
     const missingCount = currentOptions.length - optionIdsRef.current.length;
     for (let index = 0; index < missingCount; index++) {
-      optionIdsRef.current.push(`option-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`);
+      optionIdsRef.current.push(newOptionId());
     }
   } else if (optionIdsRef.current.length > currentOptions.length) {
     optionIdsRef.current = optionIdsRef.current.slice(0, currentOptions.length);
@@ -347,10 +281,15 @@ export default function PropertiesPanel() {
   const optionIds = optionIdsRef.current;
 
   return (
-    <ScrollArea className="h-full w-full" viewportRef={propertiesScrollViewportRef}>
+    <ScrollArea
+      className="h-full w-full"
+      viewportRef={propertiesScrollViewportRef}
+    >
       <div className="space-y-4 p-3 px-8">
         <header className="pb-2 sticky top-0 bg-background z-10 border-b">
-          <p className="text-sm font-semibold">{element.alias || "Untitled element"}</p>
+          <p className="text-sm font-semibold">
+            {element.alias || "Untitled element"}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {element.type} · #{element.order}
           </p>
@@ -386,14 +325,14 @@ export default function PropertiesPanel() {
               }
             />
           </CompactField>
-          {GROUPED_HEADING_TYPES.has(element.type) ? (
+          {element.type === "headingDescriptionGroup" ? (
             <>
               <CompactField id="field-group-heading" label="Heading text">
                 <DraftInput
                   id="field-group-heading"
                   className={inputClassName}
                   placeholder="Main heading"
-                  value={"heading" in element ? element.heading ?? "" : ""}
+                  value={"heading" in element ? (element.heading ?? "") : ""}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -402,12 +341,15 @@ export default function PropertiesPanel() {
                   }
                 />
               </CompactField>
-              <CompactField id="field-group-text" label="Group description text">
+              <CompactField
+                id="field-group-text"
+                label="Group description text"
+              >
                 <DraftTextarea
                   id="field-group-text"
                   className={textAreaClassName}
                   placeholder="Supporting paragraph"
-                  value={"text" in element ? element.text ?? "" : ""}
+                  value={"text" in element ? (element.text ?? "") : ""}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -418,13 +360,13 @@ export default function PropertiesPanel() {
               </CompactField>
             </>
           ) : null}
-          {HEADING_TYPES.has(element.type) ? (
+          {element.type === "heading" ? (
             <CompactField id="field-heading-text" label="Heading text">
               <DraftInput
                 id="field-heading-text"
                 className={inputClassName}
                 placeholder="Heading text"
-                value={"label" in element ? element.label ?? "" : ""}
+                value={"label" in element ? (element.label ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -434,13 +376,13 @@ export default function PropertiesPanel() {
               />
             </CompactField>
           ) : null}
-          {DESCRIPTION_TYPES.has(element.type) ? (
+          {element.type === "description" ? (
             <CompactField id="field-description-text" label="Description text">
               <DraftTextarea
                 id="field-description-text"
                 className={textAreaClassName}
                 placeholder="Description text"
-                value={"text" in element ? element.text ?? "" : ""}
+                value={"text" in element ? (element.text ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -450,13 +392,13 @@ export default function PropertiesPanel() {
               />
             </CompactField>
           ) : null}
-          {MARKDOWN_TYPES.has(element.type) ? (
+          {element.type === "markdown" ? (
             <CompactField id="field-markdown-content" label="Markdown content">
               <DraftTextarea
                 id="field-markdown-content"
                 className={textAreaClassName}
                 placeholder="Write markdown content (headings, links, lists...)"
-                value={"content" in element ? element.content ?? "" : ""}
+                value={"content" in element ? (element.content ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -469,12 +411,16 @@ export default function PropertiesPanel() {
         </FieldBlock>
         <div className="h-px w-full bg-border/70" />
 
-        {MEDIA_TYPES.has(element.type) && "mediaType" in element && element.mediaType === "image" ? (
+        {element.type === "media" && element.mediaType === "image" ? (
           <FieldBlock title="Image Size">
             <div className="grid grid-cols-2 gap-3">
               <CompactField label="Fit">
                 <Select
-                  value={"imageFit" in element ? element.imageFit ?? "cover" : "cover"}
+                  value={
+                    "imageFit" in element
+                      ? (element.imageFit ?? "cover")
+                      : "cover"
+                  }
                   onValueChange={(value) =>
                     updateSelected((current) => ({
                       ...current,
@@ -494,7 +440,11 @@ export default function PropertiesPanel() {
 
               <CompactField label="Width">
                 <Select
-                  value={"imageWidth" in element ? element.imageWidth ?? "full" : "full"}
+                  value={
+                    "imageWidth" in element
+                      ? (element.imageWidth ?? "full")
+                      : "full"
+                  }
                   onValueChange={(value) =>
                     updateSelected((current) => ({
                       ...current,
@@ -526,12 +476,14 @@ export default function PropertiesPanel() {
                       : DEFAULT_MEDIA_IMAGE_HEIGHT_PX
                   }
                   onCommit={(nextValue) => {
-                    const n = Number(nextValue)
+                    const n = Number(nextValue);
                     updateSelected((current) => ({
                       ...current,
                       imageHeightPx:
-                        Number.isFinite(n) && n >= 1 ? Math.round(n) : undefined,
-                    }))
+                        Number.isFinite(n) && n >= 1
+                          ? Math.round(n)
+                          : undefined,
+                    }));
                   }}
                 />
               </CompactField>
@@ -548,23 +500,25 @@ export default function PropertiesPanel() {
                       : DEFAULT_MEDIA_IMAGE_BORDER_RADIUS_PX
                   }
                   onCommit={(nextValue) => {
-                    const n = Number(nextValue)
+                    const n = Number(nextValue);
                     updateSelected((current) => ({
                       ...current,
                       imageBorderRadiusPx:
-                        Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined,
-                    }))
+                        Number.isFinite(n) && n >= 0
+                          ? Math.round(n)
+                          : undefined,
+                    }));
                   }}
                 />
               </CompactField>
             </div>
           </FieldBlock>
         ) : null}
-        {MEDIA_TYPES.has(element.type) && "mediaType" in element && element.mediaType === "image" ? (
+        {element.type === "media" && element.mediaType === "image" ? (
           <div className="h-px w-full bg-border/70" />
         ) : null}
 
-        {GROUPED_HEADING_TYPES.has(element.type) ? (
+        {element.type === "headingDescriptionGroup" ? (
           <>
             <FieldBlock title="Layout">
               <CompactField id="field-group-gap" label="Vertical gap (Y)">
@@ -574,7 +528,7 @@ export default function PropertiesPanel() {
                   placeholder="e.g. 8"
                   type="number"
                   min={0}
-                  value={"gapY" in element ? element.gapY ?? 8 : 8}
+                  value={"gapY" in element ? (element.gapY ?? 8) : 8}
                   onCommit={(nextValue) =>
                     updateSelected((current) => ({
                       ...current,
@@ -588,7 +542,7 @@ export default function PropertiesPanel() {
           </>
         ) : null}
 
-        {"label" in element ? (
+        {LABEL_TYPES.has(element.type) ? (
           <FieldBlock title="Label">
             <CompactField id="field-label" label="Label text">
               <DraftInput
@@ -606,7 +560,9 @@ export default function PropertiesPanel() {
             </CompactField>
           </FieldBlock>
         ) : null}
-        {"label" in element ? <div className="h-px w-full bg-border/70" /> : null}
+        {LABEL_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         {PLACEHOLDER_TYPES.has(element.type) ? (
           <FieldBlock title="Placeholder">
@@ -643,15 +599,26 @@ export default function PropertiesPanel() {
                   const overIndex = optionIds.indexOf(String(over.id));
                   if (activeIndex < 0 || overIndex < 0) return;
 
-                  const nextOptions = arrayMove(currentOptions, activeIndex, overIndex);
-                  optionIdsRef.current = arrayMove(optionIdsRef.current, activeIndex, overIndex);
+                  const nextOptions = arrayMove(
+                    currentOptions,
+                    activeIndex,
+                    overIndex,
+                  );
+                  optionIdsRef.current = arrayMove(
+                    optionIdsRef.current,
+                    activeIndex,
+                    overIndex,
+                  );
                   updateSelected((current) => ({
                     ...current,
                     options: nextOptions,
                   }));
                 }}
               >
-                <SortableContext items={optionIds} strategy={verticalListSortingStrategy}>
+                <SortableContext
+                  items={optionIds}
+                  strategy={verticalListSortingStrategy}
+                >
                   {currentOptions.map((option, index) => (
                     <SortableOptionRow
                       key={optionIds[index]}
@@ -670,8 +637,12 @@ export default function PropertiesPanel() {
                       }}
                       onRemove={() => {
                         if (currentOptions.length <= 1) return;
-                        const nextOptions = currentOptions.filter((_, idx) => idx !== index);
-                        optionIdsRef.current = optionIdsRef.current.filter((_, idx) => idx !== index);
+                        const nextOptions = currentOptions.filter(
+                          (_, idx) => idx !== index,
+                        );
+                        optionIdsRef.current = optionIdsRef.current.filter(
+                          (_, idx) => idx !== index,
+                        );
                         updateSelected((current) => ({
                           ...current,
                           options: nextOptions,
@@ -690,7 +661,7 @@ export default function PropertiesPanel() {
                   const nextOptions =
                     optionsValue.length > 0 ? [...optionsValue] : ["Option 1"];
                   nextOptions.push(`Option ${nextOptions.length + 1}`);
-                  optionIdsRef.current.push(`option-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`);
+                  optionIdsRef.current.push(newOptionId());
                   updateSelected((current) => ({
                     ...current,
                     options: nextOptions,
@@ -703,7 +674,9 @@ export default function PropertiesPanel() {
             </div>
           </FieldBlock>
         ) : null}
-        {CHOICE_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {CHOICE_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         {ACCEPT_TYPES.has(element.type) ? (
           <FieldBlock
@@ -715,7 +688,7 @@ export default function PropertiesPanel() {
                 value={acceptPreset}
                 onValueChange={(value) => {
                   const nextAccept =
-                    value === "all" ? [...REQUIRED_ACCEPT_TYPES] : [value];
+                    value === "all" ? [...acceptPresets] : [value];
                   updateSelected((current) => ({
                     ...current,
                     accept: nextAccept,
@@ -726,18 +699,24 @@ export default function PropertiesPanel() {
                   <SelectValue placeholder="File types" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All (.pdf, .doc, .docx)</SelectItem>
-                  <SelectItem value=".pdf">.pdf</SelectItem>
-                  <SelectItem value=".doc">.doc</SelectItem>
-                  <SelectItem value=".docx">.docx</SelectItem>
+                  <SelectItem value="all">
+                    {ACCEPT_ALL_LABELS[element.type] ?? "All"}
+                  </SelectItem>
+                  {acceptPresets.map((preset) => (
+                    <SelectItem key={preset} value={preset}>
+                      {preset}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </CompactField>
           </FieldBlock>
         ) : null}
-        {ACCEPT_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {ACCEPT_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
-        {"maxSizeMB" in element ? (
+        {ACCEPT_TYPES.has(element.type) ? (
           <FieldBlock title="File size">
             <CompactField id="field-max-size" label="Max size (MB)">
               <DraftInput
@@ -746,18 +725,21 @@ export default function PropertiesPanel() {
                 placeholder="e.g. 10"
                 type="number"
                 min={1}
-                value={element.maxSizeMB ?? ""}
-                onCommit={(nextValue) =>
+                value={"maxSizeMB" in element ? element.maxSizeMB : ""}
+                onCommit={(nextValue) => {
+                  const n = Number(nextValue);
                   updateSelected((current) => ({
                     ...current,
-                    maxSizeMB: Number(nextValue) || undefined,
-                  }))
-                }
+                    maxSizeMB: Number.isFinite(n) && n > 0 ? n : undefined,
+                  }));
+                }}
               />
             </CompactField>
           </FieldBlock>
         ) : null}
-        {"maxSizeMB" in element ? <div className="h-px w-full bg-border/70" /> : null}
+        {ACCEPT_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         {URL_TYPES.has(element.type) ? (
           <FieldBlock title="URL">
@@ -765,7 +747,7 @@ export default function PropertiesPanel() {
               <DraftInput
                 className={inputClassName}
                 placeholder="https://example.com/..."
-                value={"url" in element ? element.url ?? "" : ""}
+                value={"url" in element ? (element.url ?? "") : ""}
                 onCommit={(nextValue) =>
                   updateSelected((current) => ({
                     ...current,
@@ -776,12 +758,15 @@ export default function PropertiesPanel() {
             </CompactField>
           </FieldBlock>
         ) : null}
-        {URL_TYPES.has(element.type) ? <div className="h-px w-full bg-border/70" /> : null}
+        {URL_TYPES.has(element.type) ? (
+          <div className="h-px w-full bg-border/70" />
+        ) : null}
 
         <FieldBlock title="Visibility & Validation">
-          <label className="flex items-center justify-between py-2 text-sm">
-            <span>Visible</span>
+          <div className="flex items-center justify-between py-2 text-sm">
+            <Label htmlFor="field-visible">Visible</Label>
             <Switch
+              id="field-visible"
               checked={element.visible ?? true}
               onCheckedChange={(checked) =>
                 updateSelected((current) => ({
@@ -790,11 +775,12 @@ export default function PropertiesPanel() {
                 }))
               }
             />
-          </label>
-          {"required" in element ? (
-            <label className="flex items-center justify-between py-2 text-sm">
-              <span>Required</span>
+          </div>
+          {INPUT_TYPES.has(element.type) ? (
+            <div className="flex items-center justify-between py-2 text-sm">
+              <Label htmlFor="field-required">Required</Label>
               <Switch
+                id="field-required"
                 checked={Boolean(element.required)}
                 onCheckedChange={(checked) =>
                   updateSelected((current) => ({
@@ -803,7 +789,7 @@ export default function PropertiesPanel() {
                   }))
                 }
               />
-            </label>
+            </div>
           ) : null}
         </FieldBlock>
         <div className="h-px w-full bg-border/70" />

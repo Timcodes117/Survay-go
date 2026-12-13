@@ -1,25 +1,24 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { type ComponentType } from "react"
+import type * as React from "react";
 
 import {
   SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
 
 export function NavSecondary({
   items,
   className,
 }: {
   items: {
-    title: string
-    url: string
-    icon: ComponentType<any>
-  }[]
-  className?: string
+    title: string;
+    url: string;
+    icon: React.ElementType;
+  }[];
+  className?: string;
 }) {
   return (
     <SidebarGroup className={className}>
@@ -36,5 +35,5 @@ export function NavSecondary({
         ))}
       </SidebarMenu>
     </SidebarGroup>
-  )
+  );
 }

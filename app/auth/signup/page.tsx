@@ -1,11 +1,11 @@
-import React from "react"
-import Link from "next/link"
+import Image from "next/image";
+import Link from "next/link";
 
 const Page = () => {
   return (
     <div className="w-full max-w-md">
       <div className="rounded-2xl p-8">
-        <img
+        <Image
           src="/survay-go.svg"
           alt="Survay Go"
           height={100}
@@ -101,11 +101,17 @@ const Page = () => {
               />
               <span>
                 I agree to the{" "}
-                <a href="/terms" className="text-black underline underline-offset-2 hover:opacity-80">
+                <a
+                  href="/terms"
+                  className="text-black underline underline-offset-2 hover:opacity-80"
+                >
                   Terms of Service
                 </a>{" "}
                 and{" "}
-                <a href="/privacy" className="text-black underline underline-offset-2 hover:opacity-80">
+                <a
+                  href="/privacy"
+                  className="text-black underline underline-offset-2 hover:opacity-80"
+                >
                   Privacy Policy
                 </a>
                 .
@@ -132,7 +138,7 @@ const Page = () => {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Page
+export default Page;

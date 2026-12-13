@@ -1,20 +1,20 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Moon, Sun, Monitor } from "lucide-react"
-import { useTheme } from "next-themes"
+import { Monitor, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import * as React from "react";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme } = useTheme();
 
   return (
     <div className="flex items-center space-x-2">
@@ -44,54 +44,66 @@ export function ThemeToggle() {
         </SelectContent>
       </Select>
     </div>
-  )
+  );
 }
 
 export function ThemeToggleButtons() {
-  const { theme, setTheme } = useTheme()
-  const [showModes, setShowModes] = React.useState<boolean>(false)
+  const { theme, setTheme } = useTheme();
+  const [showModes, setShowModes] = React.useState<boolean>(false);
 
   return (
-    <div className="flex items-center w-fit pr-4 " 
-    onMouseEnter={()=>setShowModes(true)}
-    onMouseLeave={()=>setShowModes(false)}>
-      { showModes && <>
-      <Button
-        className="rounded-full"
-        variant={theme === "light" ? "secondary" : "ghost"}
-        size="sm"
-        onClick={() => setTheme("light")}
-      >
-        <Sun className="h-2 w-2" />
-      </Button>
-      <Button
-        className="rounded-full"
-        variant={theme === "dark" ? "secondary" : "ghost"}
-        size="sm"
-        onClick={() => setTheme("dark")}
+    // Hover only reveals the buttons; each mode button is itself focusable.
+    // biome-ignore lint/a11y/noStaticElementInteractions: see above
+    <div
+      className="flex items-center w-fit pr-4 "
+      onMouseEnter={() => setShowModes(true)}
+      onMouseLeave={() => setShowModes(false)}
+    >
+      {showModes && (
+        <>
+          <Button
+            className="rounded-full"
+            variant={theme === "light" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setTheme("light")}
+          >
+            <Sun className="h-2 w-2" />
+          </Button>
+          <Button
+            className="rounded-full"
+            variant={theme === "dark" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setTheme("dark")}
+          >
+            <Moon className="h-2 w-2" />
+          </Button>
+          <Button
+            className="rounded-full"
+            variant={theme === "system" ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setTheme("system")}
+          >
+            <Monitor className="h-2 w-2" />
+          </Button>
+        </>
+      )}
+
+      {!showModes && (
+        <Button
+          className="rounded-full font-medium flex items-center text-sm py-2 capitalize "
+          variant={"secondary"}
+          size="sm"
         >
-        <Moon className="h-2 w-2" />
-      </Button>
-      <Button
-        className="rounded-full"
-        variant={theme === "system" ? "secondary" : "ghost"}
-        size="sm"
-        onClick={() => setTheme("system")}
-        >
-        <Monitor className="h-2 w-2" />
-      </Button>
-        </>}
-
-     { !showModes && <Button
-        className="rounded-full font-medium flex items-center text-sm py-2 capitalize "
-        variant={"secondary"}
-        size="sm"
-      >
-        { theme === "light" ? <Sun className="h-2 w-2 mr-1" /> : theme === "dark" ? <Moon className="h-2 w-2 mr-1" />:  <Monitor className="h-2 w-2 mr-1" />}
-        { theme === "light" ? "light" : theme === "dark" ? "dark" : "adaptive"}
-      </Button>}
-
-
+          {theme === "light" ? (
+            <Sun className="h-2 w-2 mr-1" />
+          ) : theme === "dark" ? (
+            <Moon className="h-2 w-2 mr-1" />
+          ) : (
+            <Monitor className="h-2 w-2 mr-1" />
+          )}
+          {theme === "light" ? "light" : theme === "dark" ? "dark" : "adaptive"}
+        </Button>
+      )}
     </div>
-  )
+  );
 }

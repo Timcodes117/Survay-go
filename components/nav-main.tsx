@@ -15,20 +15,16 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { CSS as DndCSS } from "@dnd-kit/utilities";
 import { IconTrash } from "@tabler/icons-react";
 import { ChevronRight, GripVertical, Plus, Shapes } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { ElementPickerMenu } from "@/components/form/element-picker-menu";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -43,7 +39,6 @@ import { useApp } from "@/contexts/app";
 import { useFormBuilderActions } from "@/hooks/use-form-builder-actions";
 import { useNavMainState } from "@/hooks/use-nav-main-state";
 import { useTransientFlash } from "@/hooks/use-transient-flash";
-import { ELEMENT_GROUPS } from "@/lib/form/element-groups";
 import { ELEMENT_ICON_BY_TYPE } from "@/lib/form/element-icons";
 import type { AddableFieldType } from "@/lib/form/factories";
 import type { FormField, FormPage } from "@/lib/types";
@@ -162,7 +157,6 @@ function SortablePageItem({
   showDelete: boolean;
   children?: React.ReactNode;
 }) {
-  const [addElementQuery, setAddElementQuery] = useState("");
   const { active, over } = useDndContext();
   const {
     attributes,
@@ -177,75 +171,60 @@ function SortablePageItem({
   const isDropTarget = Boolean(
     over && active && over.id === page.id && active.id !== page.id,
   );
-  const isPageDrag =
-    typeof active?.id === "string" && active.id.startsWith("page-");
   const isOverMidpoint =
     isDropTarget &&
     over?.rect &&
     (active?.rect.current.translated?.top ?? over.rect.top) +
       (active?.rect.current.translated?.height ?? over.rect.height) / 2 >
       over.rect.top + over.rect.height / 2;
-  const filteredElementGroups = React.useMemo(() => {
-    const query = addElementQuery.trim().toLowerCase();
-    if (!query) return ELEMENT_GROUPS;
-
-    return ELEMENT_GROUPS
-      .map((group) => ({
-        ...group,
-        items: group.items.filter((item) =>
-          item.label.toLowerCase().includes(query),
-        ),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [addElementQuery]);
 
   return (
     <SidebarMenuItem className="relative">
       <div
         ref={setNodeRef}
         data-sidebar-page-id={page.id}
-        style={{ transform: CSS.Transform.toString(transform), transition }}
+        style={{ transform: DndCSS.Transform.toString(transform), transition }}
         className={cn(
           "relative group flex scroll-mt-3 items-center justify-between gap-1 pr-2 min-w-0 overflow-hidden rounded-md",
           isDragging && "opacity-50",
-          isDropTarget && isPageDrag && "bg-primary/10",
+          isDropTarget && "bg-primary/10",
           showSidebarFlash && "bg-primary/10 ring-1 ring-primary/40",
         )}
       >
-        {isDropTarget && isPageDrag && !isOverMidpoint && (
+        {isDropTarget && !isOverMidpoint && (
           <span className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 rounded bg-primary" />
         )}
-        {isDropTarget && isPageDrag && isOverMidpoint && (
+        {isDropTarget && isOverMidpoint && (
           <span className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 rounded bg-primary" />
         )}
+        {/* Grip and chevron sit beside (not inside) the row button: nested <button>s are invalid HTML. */}
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          title="Drag to reorder page"
+          aria-label={`Reorder ${page.alias}`}
+          className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-border/60 bg-muted/50 text-foreground/80 shadow-sm touch-none cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-70 focus-visible:opacity-100 transition-opacity"
+        >
+          <GripVertical size={14} />
+        </button>
+        <button
+          type="button"
+          aria-label={isOpen ? "Collapse page" : "Expand page"}
+          aria-expanded={isOpen}
+          className="inline-flex shrink-0 cursor-pointer items-center rounded-sm p-0.5 text-muted-foreground hover:bg-muted/80"
+          onClick={onChevronToggle}
+        >
+          <ChevronRight
+            className={`size-4 transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`}
+          />
+        </button>
         <SidebarMenuButton
           className="min-w-0 flex-1"
           type="button"
           onClick={onPageRowActivate}
           data-state={isOpen ? "open" : "closed"}
         >
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            onClick={(e) => e.stopPropagation()}
-            title="Drag to reorder page"
-            className="mr-1 inline-flex h-5 w-5 items-center justify-center rounded border border-border/60 bg-muted/50 text-foreground/80 shadow-sm touch-none cursor-grab active:cursor-grabbing opacity-0 group-hover:opacity-70 focus-visible:opacity-100 transition-opacity"
-          >
-            <GripVertical size={14} />
-          </button>
-          <span
-            role="presentation"
-            className="inline-flex shrink-0 cursor-pointer items-center rounded-sm p-0.5 text-muted-foreground hover:bg-muted/80"
-            onClick={(e) => {
-              e.stopPropagation();
-              onChevronToggle();
-            }}
-          >
-            <ChevronRight
-              className={`size-4 transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`}
-            />
-          </span>
           <InlineEditableText
             className="w-full truncate text-xs !bg-transparent !border-none !ring-0 focus:!bg-muted-foreground/5 rounded-xl px-2"
             displayClassName="block w-full truncate text-xs px-2 rounded-xl"
@@ -255,7 +234,7 @@ function SortablePageItem({
             onCommit={onAliasChange}
           />
         </SidebarMenuButton>
-        <DropdownMenu onOpenChange={(open) => !open && setAddElementQuery("")}>
+        <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant={"ghost"}
@@ -266,43 +245,12 @@ function SortablePageItem({
               <Plus size={16} />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="right" align="start" className="min-w-[280px] p-2">
-            <div className="px-1 pb-2">
-              <Input
-                value={addElementQuery}
-                onChange={(event) => setAddElementQuery(event.target.value)}
-                placeholder="Search elements..."
-                aria-label="Search add element list"
-              />
-            </div>
-            <ScrollArea className="h-[260px]">
-              {filteredElementGroups.length > 0 ? filteredElementGroups.map((group, idx) => (
-                <React.Fragment key={group.label}>
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">
-                      {group.label}
-                    </DropdownMenuLabel>
-                    {group.items.map((item) => (
-                      <DropdownMenuItem
-                        key={item.value}
-                        className="cursor-pointer"
-                        onClick={() => onAddElement(item.value)}
-                      >
-                        <span className="mr-2 inline-flex items-center text-muted-foreground">
-                          {React.createElement(ELEMENT_ICON_BY_TYPE[item.value], { size: 14 })}
-                        </span>
-                        {item.label}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
-                  {idx < filteredElementGroups.length - 1 && <DropdownMenuSeparator />}
-                </React.Fragment>
-              )) : (
-                <p className="px-2 py-3 text-sm text-muted-foreground">
-                  No elements found for "{addElementQuery}".
-                </p>
-              )}
-            </ScrollArea>
+          <DropdownMenuContent
+            side="right"
+            align="start"
+            className="min-w-[280px] p-2"
+          >
+            <ElementPickerMenu onPick={onAddElement} />
           </DropdownMenuContent>
         </DropdownMenu>
         {showDelete && (
@@ -355,8 +303,6 @@ function SortableElementItem({
   const isDropTarget = Boolean(
     over && active && over.id === element.id && active.id !== element.id,
   );
-  const isElementDrag =
-    typeof active?.id === "string" && active.id.startsWith("el-");
   const isOverMidpoint =
     isDropTarget &&
     over?.rect &&
@@ -368,18 +314,18 @@ function SortableElementItem({
     <SidebarMenuSubItem
       data-sidebar-element-id={element.id}
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      style={{ transform: DndCSS.Transform.toString(transform), transition }}
       className={cn(
         "relative w-full min-w-0 scroll-mt-3 rounded-md",
         isDragging && "opacity-50",
-        isDropTarget && isElementDrag && "bg-primary/10",
+        isDropTarget && "bg-primary/10",
         isSidebarSelected && "bg-primary/10 ring-1 ring-primary/40",
       )}
     >
-      {isDropTarget && isElementDrag && !isOverMidpoint && (
+      {isDropTarget && !isOverMidpoint && (
         <span className="pointer-events-none absolute inset-x-2 top-0 z-10 h-0.5 rounded bg-primary" />
       )}
-      {isDropTarget && isElementDrag && isOverMidpoint && (
+      {isDropTarget && isOverMidpoint && (
         <span className="pointer-events-none absolute inset-x-2 bottom-0 z-10 h-0.5 rounded bg-primary" />
       )}
       <div className="group grid w-full min-w-0 grid-cols-[1.5rem_minmax(0,1fr)_2.25rem] items-center">
@@ -397,19 +343,23 @@ function SortableElementItem({
         <SidebarMenuSubButton className="!px-0 min-w-0 pr-1" onClick={onSelect}>
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="text-muted-foreground">
-              {"type" in element && element.type in ELEMENT_ICON_BY_TYPE
-                ? React.createElement(
-                    ELEMENT_ICON_BY_TYPE[element.type as keyof typeof ELEMENT_ICON_BY_TYPE],
-                    { size: 12 },
-                  )
-                : <Shapes size={12} />}
+              {"type" in element && element.type in ELEMENT_ICON_BY_TYPE ? (
+                React.createElement(
+                  ELEMENT_ICON_BY_TYPE[
+                    element.type as keyof typeof ELEMENT_ICON_BY_TYPE
+                  ],
+                  { size: 12 },
+                )
+              ) : (
+                <Shapes size={12} />
+              )}
             </span>
             <InlineEditableText
               className="w-full max-w-full truncate text-xs px-2 border-none !bg-transparent !ring-0 focus:!bg-muted-foreground/5 rounded-xl"
               displayClassName="block w-full truncate text-xs px-2 rounded-xl cursor-default"
               value={displayAlias}
               fallbackValue="Untitled Field"
-            onFocusTarget={onSelect}
+              onFocusTarget={onSelect}
               onCommit={onAliasChange}
             />
           </div>
@@ -480,13 +430,15 @@ export function NavMain({
     const totalByAlias = new Map<string, number>();
 
     for (const element of elements) {
-      const baseAlias = (element.alias || "Untitled Field").trim() || "Untitled Field";
+      const baseAlias =
+        (element.alias || "Untitled Field").trim() || "Untitled Field";
       totalByAlias.set(baseAlias, (totalByAlias.get(baseAlias) ?? 0) + 1);
     }
 
     const displayById = new Map<string, string>();
     for (const element of elements) {
-      const baseAlias = (element.alias || "Untitled Field").trim() || "Untitled Field";
+      const baseAlias =
+        (element.alias || "Untitled Field").trim() || "Untitled Field";
       const nextIndex = (counts.get(baseAlias) ?? 0) + 1;
       counts.set(baseAlias, nextIndex);
       const hasDuplicates = (totalByAlias.get(baseAlias) ?? 0) > 1;
@@ -511,12 +463,12 @@ export function NavMain({
 
     const timeoutId = window.setTimeout(() => {
       const target = document.querySelector(
-        `[data-sidebar-element-id="${selectedElementId}"]`,
+        `[data-sidebar-element-id="${CSS.escape(selectedElementId)}"]`,
       ) as HTMLElement | null;
       target?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 0);
     return () => clearTimeout(timeoutId);
-  }, [selectedElementId, expandPage]);
+  }, [selectedElementId, sortedPages, expandPage]);
 
   useEffect(() => {
     if (pageFocusGeneration === 0) return;
@@ -531,7 +483,7 @@ export function NavMain({
 
     const timeoutId = window.setTimeout(() => {
       const target = document.querySelector(
-        `[data-sidebar-page-id="${pageId}"]`,
+        `[data-sidebar-page-id="${CSS.escape(pageId)}"]`,
       ) as HTMLElement | null;
       target?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 0);
@@ -588,7 +540,8 @@ export function NavMain({
                   const sortedElements = [...page.elements].sort(
                     (a, b) => a.order - b.order,
                   );
-                  const displayAliases = getElementDisplayAliases(sortedElements);
+                  const displayAliases =
+                    getElementDisplayAliases(sortedElements);
                   return (
                     <SortablePageItem
                       key={page.id}
@@ -605,7 +558,7 @@ export function NavMain({
                       }
                       onAddElement={(type) => addElementToPage(page.id, type)}
                       onDeletePage={() => removePage(page.id)}
-                      showDelete={page.order > 1}
+                      showDelete={sortedPages.length > 1}
                     >
                       {openPages[page.id] && (
                         <DndContext

@@ -131,12 +131,6 @@ export const landingHero = {
   secondaryCta: { label: "See how it works", href: "#product" },
 } as const;
 
-export const landingPatternsSection = {
-  title: "Find design patterns in seconds.",
-  subtitle:
-    "Browse polished field layouts and screen patterns you can drop into your next survey.",
-} as const;
-
 export const landingFlowsSection = {
   title: "Explore entire user journeys with flows.",
   subtitle:

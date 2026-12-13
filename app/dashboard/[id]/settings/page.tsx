@@ -1,33 +1,44 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { AlertCircle, CheckCircle2, ChevronDown, Save, Webhook } from "lucide-react"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import { ChevronDown, Save, Webhook } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function SettingsPage() {
-  const [webhookUrl, setWebhookUrl] = useState("")
-  const [webhookSecret, setWebhookSecret] = useState("")
-  const [isVerifyingWebhook, setIsVerifyingWebhook] = useState(false)
-  const [visibility, setVisibility] = useState("only-me")
-  const [successRedirectUrl, setSuccessRedirectUrl] = useState("")
-  const [responseRetentionDays, setResponseRetentionDays] = useState("90")
-  const [customHeaders, setCustomHeaders] = useState('{\n  "x-source": "survay-go"\n}')
-  const isWebhookConnected = Boolean(webhookUrl.trim())
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [webhookSecret, setWebhookSecret] = useState("");
+  const [isVerifyingWebhook, setIsVerifyingWebhook] = useState(false);
+  const [visibility, setVisibility] = useState("only-me");
+  const [successRedirectUrl, setSuccessRedirectUrl] = useState("");
+  const [responseRetentionDays, setResponseRetentionDays] = useState("90");
+  const [customHeaders, setCustomHeaders] = useState(
+    '{\n  "x-source": "survay-go"\n}',
+  );
+  const isWebhookConnected = Boolean(webhookUrl.trim());
 
   const handleVerifyWebhook = async () => {
-    if (!webhookUrl || !webhookSecret) return
-    setIsVerifyingWebhook(true)
+    if (!webhookUrl || !webhookSecret) return;
+    setIsVerifyingWebhook(true);
     setTimeout(() => {
-      setIsVerifyingWebhook(false)
-    }, 900)
-  }
+      setIsVerifyingWebhook(false);
+    }, 900);
+  };
 
   return (
     <div className="w-full max-w-[900px] mx-auto p-6 min-h-full flex flex-1">
@@ -35,7 +46,9 @@ export default function SettingsPage() {
         <div className="w-full max-w-[760px] mx-auto space-y-5 pb-6">
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-semibold tracking-tight">Settings</h2>
-            <p className="text-sm text-muted-foreground">Configure webhook delivery and form submission behavior.</p>
+            <p className="text-sm text-muted-foreground">
+              Configure webhook delivery and form submission behavior.
+            </p>
           </div>
 
           <Collapsible className="my-2 ">
@@ -60,7 +73,8 @@ export default function SettingsPage() {
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Send each new form response to your own API endpoint using an HTTP POST request.
+                    Send each new form response to your own API endpoint using
+                    an HTTP POST request.
                   </p>
                 </div>
                 <ChevronDown size={16} className="text-muted-foreground" />
@@ -88,7 +102,8 @@ export default function SettingsPage() {
                   onChange={(event) => setWebhookUrl(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  We will send `application/json` payloads for each successful submission.
+                  We will send `application/json` payloads for each successful
+                  submission.
                 </p>
               </div>
 
@@ -102,12 +117,15 @@ export default function SettingsPage() {
                   onChange={(event) => setWebhookSecret(event.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Important: your endpoint should verify this signature for every webhook request.
+                  Important: your endpoint should verify this signature for
+                  every webhook request.
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="custom-headers">Custom Headers (optional JSON)</Label>
+                <Label htmlFor="custom-headers">
+                  Custom Headers (optional JSON)
+                </Label>
                 <Textarea
                   id="custom-headers"
                   rows={4}
@@ -134,7 +152,9 @@ export default function SettingsPage() {
 
           <div className="p-6 space-y-4">
             <h3 className="text-base font-medium">Submission Defaults</h3>
-            <p className="text-sm text-muted-foreground">Basic behavior applied after a user submits your form.</p>
+            <p className="text-sm text-muted-foreground">
+              Basic behavior applied after a user submits your form.
+            </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-2">
@@ -157,18 +177,24 @@ export default function SettingsPage() {
                   type="url"
                   placeholder="https://yourdomain.com/thank-you"
                   value={successRedirectUrl}
-                  onChange={(event) => setSuccessRedirectUrl(event.target.value)}
+                  onChange={(event) =>
+                    setSuccessRedirectUrl(event.target.value)
+                  }
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="retention-days">Response Retention (days)</Label>
+                <Label htmlFor="retention-days">
+                  Response Retention (days)
+                </Label>
                 <Input
                   id="retention-days"
                   type="number"
                   min={1}
                   max={3650}
                   value={responseRetentionDays}
-                  onChange={(event) => setResponseRetentionDays(event.target.value)}
+                  onChange={(event) =>
+                    setResponseRetentionDays(event.target.value)
+                  }
                 />
               </div>
             </div>
@@ -183,5 +209,5 @@ export default function SettingsPage() {
         </div>
       </ScrollArea>
     </div>
-  )
+  );
 }

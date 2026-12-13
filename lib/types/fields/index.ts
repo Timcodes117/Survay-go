@@ -1,39 +1,39 @@
-export * from "./base"
-export * from "./basic"
-export * from "./choice"
-export * from "./file-media"
-export * from "./layout-display"
-export * from "./advanced"
+export * from "./advanced";
+export * from "./base";
+export * from "./basic";
+export * from "./choice";
+export * from "./file-media";
+export * from "./layout-display";
 
 import type {
-  TextInputField,
-  TextAreaField,
-  NumberInputField,
+  AddressField,
+  DatePickerField,
+  TimePickerField,
+  UrlField,
+} from "./advanced";
+import type {
   EmailInputField,
+  NumberInputField,
   PasswordInputField,
   PhoneInputField,
-} from "./basic"
-import type { RadioField, CheckboxField, SelectField } from "./choice"
+  TextAreaField,
+  TextInputField,
+} from "./basic";
+import type { CheckboxField, RadioField, SelectField } from "./choice";
 import type {
   FileUploadField,
   ImageUploadField,
   SignaturePadField,
-} from "./file-media"
+} from "./file-media";
 import type {
-  HeadingField,
   DescriptionField,
-  MarkdownField,
-  HeadingDescriptionGroupField,
   DividerField,
+  HeadingDescriptionGroupField,
+  HeadingField,
+  MarkdownField,
   MediaField,
   PageBreakField,
-} from "./layout-display"
-import type {
-  DatePickerField,
-  TimePickerField,
-  AddressField,
-  UrlField,
-} from "./advanced"
+} from "./layout-display";
 
 export type BasicInputField =
   | TextInputField
@@ -41,14 +41,14 @@ export type BasicInputField =
   | NumberInputField
   | EmailInputField
   | PasswordInputField
-  | PhoneInputField
+  | PhoneInputField;
 
-export type ChoiceField = RadioField | CheckboxField | SelectField
+export type ChoiceField = RadioField | CheckboxField | SelectField;
 
 export type FileAndMediaField =
   | FileUploadField
   | ImageUploadField
-  | SignaturePadField
+  | SignaturePadField;
 
 export type LayoutDisplayField =
   | HeadingField
@@ -57,19 +57,17 @@ export type LayoutDisplayField =
   | HeadingDescriptionGroupField
   | DividerField
   | MediaField
-  | PageBreakField
+  | PageBreakField;
 
 export type AdvancedField =
   | DatePickerField
   | TimePickerField
   | AddressField
-  | UrlField
+  | UrlField;
 
 export type FormField =
   | BasicInputField
   | ChoiceField
   | FileAndMediaField
   | LayoutDisplayField
-  | AdvancedField
-
-
+  | AdvancedField;

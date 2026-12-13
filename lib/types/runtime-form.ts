@@ -1,22 +1,22 @@
-import type { FormField, FormPage } from "./index"
+import type { BaseField, FormField, FormPage } from "./index";
 
-export type ValidationSeverity = "error" | "warning"
+export type ValidationSeverity = "error" | "warning";
 
 export interface ValidationIssue {
-  code: string
-  fieldPath: string
-  message: string
-  severity: ValidationSeverity
+  code: string;
+  fieldPath: string;
+  message: string;
+  severity: ValidationSeverity;
 }
 
 export interface FormValidationResult {
-  ok: boolean
-  value: FormPage[]
-  errors: ValidationIssue[]
-  warnings: ValidationIssue[]
+  ok: boolean;
+  value: FormPage[];
+  errors: ValidationIssue[];
+  warnings: ValidationIssue[];
 }
 
-const FIELD_TYPES = new Set([
+const FIELD_TYPES: ReadonlySet<string> = new Set([
   "text",
   "textarea",
   "number",
@@ -40,53 +40,71 @@ const FIELD_TYPES = new Set([
   "time",
   "address",
   "url",
-] as const)
+]);
 
 const toRecord = (value: unknown): Record<string, unknown> | null => {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null
-  return value as Record<string, unknown>
-}
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+};
 
 const toStringWithDefault = (value: unknown, fallback: string): string => {
-  if (typeof value === "string" && value.trim().length > 0) return value
-  return fallback
-}
+  if (typeof value === "string" && value.trim().length > 0) return value;
+  return fallback;
+};
 
 const toBooleanWithDefault = (value: unknown, fallback: boolean): boolean => {
-  if (typeof value === "boolean") return value
-  return fallback
-}
+  if (typeof value === "boolean") return value;
+  return fallback;
+};
 
 const toNumberOrUndefined = (value: unknown): number | undefined => {
-  if (typeof value === "number" && Number.isFinite(value)) return value
-  return undefined
-}
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return undefined;
+};
 
 const toStringArrayOrUndefined = (value: unknown): string[] | undefined => {
-  if (!Array.isArray(value)) return undefined
-  return value.filter((entry): entry is string => typeof entry === "string")
-}
+  if (!Array.isArray(value)) return undefined;
+  return value.filter((entry): entry is string => typeof entry === "string");
+};
 
-const normalizeField = (
+/** Choice options must be non-empty strings (empty values break `<Select.Item>`). */
+const toOptions = (value: unknown): string[] =>
+  (toStringArrayOrUndefined(value) ?? []).map((option, index) =>
+    option.trim().length > 0 ? option : `Option ${index + 1}`,
+  );
+
+const isDefaultValue = (value: unknown): value is BaseField["defaultValue"] =>
+  value === null ||
+  typeof value === "string" ||
+  typeof value === "boolean" ||
+  (typeof value === "number" && Number.isFinite(value));
+
+/** Drop keys whose value is `undefined` so `"key" in field` reflects real data. */
+const stripUndefined = <T extends object>(value: T): T =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as T;
+
+const normalizeFieldShape = (
   rawField: unknown,
   pageIndex: number,
   fieldIndex: number,
   warnings: ValidationIssue[],
-  errors: ValidationIssue[]
+  errors: ValidationIssue[],
 ): FormField => {
-  const fieldPath = `pages[${pageIndex}].elements[${fieldIndex}]`
-  const fallbackId = `unknown-${pageIndex + 1}-${fieldIndex + 1}`
-  const fallbackAlias = `Field ${fieldIndex + 1}`
-  const fallbackTitle = `Field ${fieldIndex + 1}`
+  const fieldPath = `pages[${pageIndex}].elements[${fieldIndex}]`;
+  const fallbackId = `unknown-${pageIndex + 1}-${fieldIndex + 1}`;
+  const fallbackAlias = `Field ${fieldIndex + 1}`;
+  const fallbackTitle = `Field ${fieldIndex + 1}`;
 
-  const fieldRecord = toRecord(rawField)
+  const fieldRecord = toRecord(rawField);
   if (!fieldRecord) {
     errors.push({
       code: "field.invalid_shape",
       fieldPath,
       message: "Field must be an object.",
       severity: "error",
-    })
+    });
     return {
       id: fallbackId,
       type: "description",
@@ -96,11 +114,11 @@ const normalizeField = (
       description: "Recovered from invalid field shape.",
       text: "Unsupported field payload.",
       visible: true,
-    }
+    };
   }
 
-  const rawType = fieldRecord.type
-  const type = typeof rawType === "string" ? rawType : "description"
+  const rawType = fieldRecord.type;
+  const type = typeof rawType === "string" ? rawType : "description";
   const base = {
     id: toStringWithDefault(fieldRecord.id, fallbackId),
     type,
@@ -109,33 +127,39 @@ const normalizeField = (
     title: toStringWithDefault(fieldRecord.title, fallbackTitle),
     description: toStringWithDefault(fieldRecord.description, ""),
     label:
-      typeof fieldRecord.label === "string" && fieldRecord.label.trim().length > 0
+      typeof fieldRecord.label === "string" &&
+      fieldRecord.label.trim().length > 0
         ? fieldRecord.label
         : undefined,
     placeholder:
-      typeof fieldRecord.placeholder === "string" && fieldRecord.placeholder.trim().length > 0
+      typeof fieldRecord.placeholder === "string" &&
+      fieldRecord.placeholder.trim().length > 0
         ? fieldRecord.placeholder
         : undefined,
     required: toBooleanWithDefault(fieldRecord.required, false),
     visible: toBooleanWithDefault(fieldRecord.visible, true),
     helpText:
-      typeof fieldRecord.helpText === "string" && fieldRecord.helpText.trim().length > 0
+      typeof fieldRecord.helpText === "string" &&
+      fieldRecord.helpText.trim().length > 0
         ? fieldRecord.helpText
         : undefined,
-  }
+    defaultValue: isDefaultValue(fieldRecord.defaultValue)
+      ? fieldRecord.defaultValue
+      : undefined,
+  };
 
-  if (!FIELD_TYPES.has(type as (typeof FIELD_TYPES extends Set<infer T> ? T : never))) {
+  if (!FIELD_TYPES.has(type)) {
     warnings.push({
       code: "field.unknown_type",
       fieldPath: `${fieldPath}.type`,
       message: `Unknown field type "${String(rawType)}". Falling back to "description".`,
       severity: "warning",
-    })
+    });
     return {
       ...base,
       type: "description",
       text: `Unsupported field type: ${String(rawType)}`,
-    }
+    };
   }
 
   switch (type) {
@@ -146,15 +170,15 @@ const normalizeField = (
         min: toNumberOrUndefined(fieldRecord.min),
         max: toNumberOrUndefined(fieldRecord.max),
         step: toNumberOrUndefined(fieldRecord.step),
-      }
+      };
     case "radio":
     case "checkbox":
     case "select":
       return {
         ...base,
         type,
-        options: toStringArrayOrUndefined(fieldRecord.options) ?? [],
-      }
+        options: toOptions(fieldRecord.options),
+      };
     case "file":
     case "image":
       return {
@@ -162,48 +186,53 @@ const normalizeField = (
         type,
         accept: toStringArrayOrUndefined(fieldRecord.accept),
         maxSizeMB: toNumberOrUndefined(fieldRecord.maxSizeMB),
-      }
+      };
     case "signature":
-      return { ...base, type }
+      return { ...base, type };
     case "heading": {
-      const level = toNumberOrUndefined(fieldRecord.level)
+      const level = toNumberOrUndefined(fieldRecord.level);
       const normalizedLevel =
-        level && level >= 1 && level <= 6 ? (level as 1 | 2 | 3 | 4 | 5 | 6) : 2
-      return { ...base, type, level: normalizedLevel }
+        level && level >= 1 && level <= 6
+          ? (level as 1 | 2 | 3 | 4 | 5 | 6)
+          : 2;
+      return { ...base, type, level: normalizedLevel };
     }
     case "description":
       return {
         ...base,
         type,
         text: toStringWithDefault(fieldRecord.text, ""),
-      }
+      };
     case "markdown":
       return {
         ...base,
         type,
         content: toStringWithDefault(fieldRecord.content, ""),
-      }
+      };
     case "headingDescriptionGroup":
       return {
         ...base,
         type,
-        heading: toStringWithDefault(fieldRecord.heading, base.label ?? base.title),
+        heading: toStringWithDefault(
+          fieldRecord.heading,
+          base.label ?? base.title,
+        ),
         text: toStringWithDefault(fieldRecord.text, ""),
         gapY: toNumberOrUndefined(fieldRecord.gapY) ?? 8,
-      }
+      };
     case "divider":
     case "pageBreak":
-      return { ...base, type }
+      return { ...base, type };
     case "media": {
-      const mediaType = fieldRecord.mediaType === "video" ? "video" : "image"
-      const imageFit = fieldRecord.imageFit === "contain" ? "contain" : "cover"
-      const imageWidth = fieldRecord.imageWidth === "fixed" ? "fixed" : "full"
-      const rawHeight = toNumberOrUndefined(fieldRecord.imageHeightPx)
-      const rawRadius = toNumberOrUndefined(fieldRecord.imageBorderRadiusPx)
+      const mediaType = fieldRecord.mediaType === "video" ? "video" : "image";
+      const imageFit = fieldRecord.imageFit === "contain" ? "contain" : "cover";
+      const imageWidth = fieldRecord.imageWidth === "fixed" ? "fixed" : "full";
+      const rawHeight = toNumberOrUndefined(fieldRecord.imageHeightPx);
+      const rawRadius = toNumberOrUndefined(fieldRecord.imageBorderRadiusPx);
       const imageHeightPx =
-        rawHeight !== undefined && rawHeight >= 1 ? rawHeight : undefined
+        rawHeight !== undefined && rawHeight >= 1 ? rawHeight : undefined;
       const imageBorderRadiusPx =
-        rawRadius !== undefined && rawRadius >= 0 ? rawRadius : undefined
+        rawRadius !== undefined && rawRadius >= 0 ? rawRadius : undefined;
       return {
         ...base,
         type,
@@ -213,14 +242,14 @@ const normalizeField = (
         imageWidth,
         imageHeightPx,
         imageBorderRadiusPx,
-      }
+      };
     }
     case "address":
       return {
         ...base,
         type,
         fields: toStringArrayOrUndefined(fieldRecord.fields),
-      }
+      };
     case "text":
     case "textarea":
     case "email":
@@ -229,19 +258,74 @@ const normalizeField = (
     case "date":
     case "time":
     case "url":
-      return { ...base, type }
+      return { ...base, type };
     default:
       return {
         ...base,
         type: "description",
         text: `Unsupported field type: ${type}`,
-      }
+      };
   }
-}
+};
 
-export const validateAndNormalizeForm = (payload: unknown): FormValidationResult => {
-  const errors: ValidationIssue[] = []
-  const warnings: ValidationIssue[] = []
+const normalizeField = (
+  ...args: Parameters<typeof normalizeFieldShape>
+): FormField => stripUndefined(normalizeFieldShape(...args));
+
+/**
+ * Make ids unique across the whole form. Duplicate ids (e.g. from a pasted or
+ * AI-generated payload) break React keys, selection and drag-and-drop.
+ */
+const dedupeIds = (
+  pages: FormPage[],
+  warnings: ValidationIssue[],
+): FormPage[] => {
+  const seenPageIds = new Set<string>();
+  const seenElementIds = new Set<string>();
+  const uniqueId = (id: string, seen: Set<string>) => {
+    let candidate = id;
+    let suffix = 2;
+    while (seen.has(candidate)) {
+      candidate = `${id}-${suffix}`;
+      suffix++;
+    }
+    seen.add(candidate);
+    return candidate;
+  };
+
+  return pages.map((page, pageIndex) => {
+    const pageId = uniqueId(page.id, seenPageIds);
+    if (pageId !== page.id) {
+      warnings.push({
+        code: "page.duplicate_id",
+        fieldPath: `pages[${pageIndex}].id`,
+        message: `Duplicate page id "${page.id}" renamed to "${pageId}".`,
+        severity: "warning",
+      });
+    }
+    return {
+      ...page,
+      id: pageId,
+      elements: page.elements.map((element, fieldIndex) => {
+        const elementId = uniqueId(element.id, seenElementIds);
+        if (elementId === element.id) return element;
+        warnings.push({
+          code: "field.duplicate_id",
+          fieldPath: `pages[${pageIndex}].elements[${fieldIndex}].id`,
+          message: `Duplicate field id "${element.id}" renamed to "${elementId}".`,
+          severity: "warning",
+        });
+        return { ...element, id: elementId };
+      }),
+    };
+  });
+};
+
+export const validateAndNormalizeForm = (
+  payload: unknown,
+): FormValidationResult => {
+  const errors: ValidationIssue[] = [];
+  const warnings: ValidationIssue[] = [];
 
   if (!Array.isArray(payload)) {
     errors.push({
@@ -249,36 +333,38 @@ export const validateAndNormalizeForm = (payload: unknown): FormValidationResult
       fieldPath: "pages",
       message: "Form pages payload must be an array.",
       severity: "error",
-    })
-    return { ok: false, value: [], errors, warnings }
+    });
+    return { ok: false, value: [], errors, warnings };
   }
 
   const normalizedPages: FormPage[] = payload.map((rawPage, pageIndex) => {
-    const pagePath = `pages[${pageIndex}]`
-    const pageRecord = toRecord(rawPage)
+    const pagePath = `pages[${pageIndex}]`;
+    const pageRecord = toRecord(rawPage);
     if (!pageRecord) {
       errors.push({
         code: "page.invalid_shape",
         fieldPath: pagePath,
         message: "Page must be an object.",
         severity: "error",
-      })
+      });
       return {
         id: `page-${pageIndex + 1}`,
         alias: `Page ${pageIndex + 1}`,
         order: pageIndex + 1,
         elements: [],
-      }
+      };
     }
 
-    const rawElements = Array.isArray(pageRecord.elements) ? pageRecord.elements : []
+    const rawElements = Array.isArray(pageRecord.elements)
+      ? pageRecord.elements
+      : [];
     if (!Array.isArray(pageRecord.elements)) {
       warnings.push({
         code: "page.elements_missing",
         fieldPath: `${pagePath}.elements`,
         message: "Page elements missing or invalid; defaulted to empty array.",
         severity: "warning",
-      })
+      });
     }
 
     return {
@@ -286,15 +372,15 @@ export const validateAndNormalizeForm = (payload: unknown): FormValidationResult
       alias: toStringWithDefault(pageRecord.alias, `Page ${pageIndex + 1}`),
       order: toNumberOrUndefined(pageRecord.order) ?? pageIndex + 1,
       elements: rawElements.map((rawField, fieldIndex) =>
-        normalizeField(rawField, pageIndex, fieldIndex, warnings, errors)
+        normalizeField(rawField, pageIndex, fieldIndex, warnings, errors),
       ),
-    }
-  })
+    };
+  });
 
   return {
     ok: errors.length === 0,
-    value: normalizedPages,
+    value: dedupeIds(normalizedPages, warnings),
     errors,
     warnings,
-  }
-}
+  };
+};

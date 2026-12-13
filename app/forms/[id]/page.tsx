@@ -1,9 +1,7 @@
-import React from 'react'
-
-const page = () => {
+export default function PublicFormPage() {
   return (
-    <div>page</div>
-  )
+    <main className="mx-auto flex min-h-dvh max-w-xl items-center justify-center p-6 text-center text-sm text-muted-foreground">
+      This form isn&apos;t available yet.
+    </main>
+  );
 }
-
-export default page

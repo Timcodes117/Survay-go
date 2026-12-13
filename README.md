@@ -1,215 +1,115 @@
 # Survay Go
 
-An AI-powered form builder built with Next.js, FastAPI, and Google Gemini 2.1. Create, customize, and publish dynamic forms with an intuitive visual editor and AI assistance.
+An AI-assisted visual form and survey builder. Build multi-page forms on a canvas, edit every field in an inspector, reorder pages and fields with drag and drop, and leave comments on fields.
 
-## 🚀 Features
+> **Status:** this repository is the **frontend only**. There is no backend yet, so forms live in memory (a sample form loads on start), the AI assistant shows placeholder messages, the responses chart uses sample data, and the public form page (`/forms/[id]`) is a stub. See [Backend integration](#backend-integration) for where real data plugs in.
 
-### Core Functionality
-- **Visual Form Builder**: Drag-and-drop interface for creating multi-page forms
-- **AI-Powered Assistant**: Chat with Gemini 2.1 to create, modify, and enhance your forms
-- **Multi-Page Forms**: Build complex forms with multiple pages and page breaks
-- **Real-Time Editing**: Edit form elements directly in the canvas
-- **Zoom & Pan**: Navigate large forms with zoom controls (25% - 300%) and pan mode
-- **Responsive Design**: Modern UI with dark/light theme support
+## Features
 
-### Form Field Types
+- **Canvas editor** with zoom (25–200%, Ctrl/Cmd + wheel), pan mode, and page detection while scrolling
+- **Multi-page forms**: add, rename, delete and reorder pages from the sidebar
+- **Fields**: add from the toolbar or a page's `+` menu, reorder by drag and drop, rename inline
+- **Inspector** (right panel): title, description, label, placeholder, options (sortable), accepted file types, size limits, media sizing, visibility, required
+- **Undo / redo** with a 50-step history; only real changes create a step
+- **Comments** pinned to fields (comment mode, Esc to exit)
+- **Search** (Ctrl/Cmd + F) across fields and form routes
+- **Keyboard**: `V` pointer, `H` hand/pan
+- **Form tabs**: Editor, Responses (chart), Settings (webhooks, visibility, retention)
+- Landing page, login and sign-up screens, light/dark theme
 
-#### Basic Inputs
-- Text input
-- Textarea (long answer)
-- Number input
-- Email input
-- Phone input
+### Field types
 
-#### Choice Fields
-- Radio buttons (single choice)
-- Checkboxes (multiple choice)
-- Dropdown/Select
+| Group | Types |
+| --- | --- |
+| Layout & display | Heading + description, heading, description, Markdown, divider, media (image/video), page break |
+| Basic inputs | Text, textarea, number, email, phone (password is supported by the schema) |
+| Choices | Radio, checkbox, select |
+| File & media | File upload, image upload (signature is supported by the schema) |
+| Advanced | Date, time, address, URL |
 
-#### Advanced Fields
-- Date picker
-- Time picker
-- Address input
-- URL input
+## Tech stack
 
-#### File & Media
-- File upload (with file type restrictions and size limits)
-- Image upload
-- Media display (images/videos)
+- **Next.js 16** (App Router) and **React 19**, TypeScript 5 (strict)
+- **Tailwind CSS 4** with shadcn/ui (Radix primitives)
+- **Zustand 5** for editor state
+- **dnd-kit** for drag and drop, **react-zoom-pan-pinch** for the canvas
+- **Recharts 3** for charts, **framer-motion** for animation
+- **react-markdown** + remark-gfm for Markdown fields
+- **Biome 2** for linting and formatting
 
-#### Layout & Display
-- Headings (H1-H6)
-- Description text
-- Dividers
-- Page breaks
-- Media embeds
+## Getting started
 
-### Editor Features
-- **Cursor Modes**: Switch between Select and Pan modes
-- **Floating Toolbar**: Quick access to add elements, change cursor mode, and share forms
-- **Page Navigation**: Automatic page detection based on viewport visibility
-- **Element Panel**: Organize and manage form elements
-- **Undo/Redo**: History management (UI ready)
-- **Publish**: Share and publish forms (UI ready)
+Requires Node.js 20+.
 
-## 🛠️ Tech Stack
-
-### Frontend
-- **Framework**: Next.js 15.5.4 (App Router)
-- **Language**: TypeScript 5
-- **UI Library**: React 19.1.0
-- **Styling**: Tailwind CSS 4
-- **UI Components**: shadcn/ui (Radix UI primitives)
-- **State Management**: Zustand 5.0.8
-- **Animations**: Framer Motion 12.23.22
-- **Icons**: 
-  - Lucide React
-  - Tabler Icons
-- **Form Handling**: Custom form builder implementation
-- **Zoom/Pan**: react-zoom-pan-pinch 3.7.0
-- **Notifications**: Sonner 2.0.7
-- **HTTP Client**: Axios 1.12.2
-- **Theme**: next-themes 0.4.6
-
-### Development Tools
-- **Linter/Formatter**: Biome 2.2.0
-- **Package Manager**: npm
-- **Type Checking**: TypeScript strict mode
-
-## 📁 Project Structure
-
-```
-frontend/
-├── app/                    # Next.js App Router pages
-│   ├── dashboard/          # Dashboard routes
-│   │   ├── account/        # User account page
-│   │   ├── new/            # Form editor page
-│   │   └── recents/        # Recent forms page
-│   ├── layout.tsx          # Root layout with theme provider
-│   └── page.tsx            # Landing page
-├── components/             # React components
-│   ├── ui/                 # shadcn/ui components
-│   ├── chat/               # AI chat interface
-│   │   ├── bubble.tsx      # Chat message bubbles
-│   │   ├── input.tsx       # Chat input component
-│   │   └── panel.tsx       # Chat panel container
-│   ├── editable/           # Editable form elements
-│   │   ├── container.tsx   # Element container wrapper
-│   │   └── wrapper.tsx     # Element wrapper
-│   ├── form/               # Form builder components
-│   │   ├── element-panel.tsx
-│   │   ├── element-renderer.tsx
-│   │   └── tabs.tsx
-│   ├── tools/              # Editor tools
-│   │   └── toolbar.tsx     # Floating toolbar
-│   ├── app-sidebar.tsx     # Main sidebar navigation
-│   ├── nav-*.tsx           # Navigation components
-│   └── theme-*.tsx         # Theme components
-├── contexts/               # React contexts
-│   ├── app.tsx             # Main app state (Zustand store)
-│   └── auth.tsx            # Authentication context
-├── hooks/                  # Custom React hooks
-│   └── use-mobile.ts       # Mobile detection hook
-├── lib/                    # Utilities and types
-│   ├── types/              # TypeScript type definitions
-│   │   ├── fields/         # Form field type definitions
-│   │   │   ├── base.ts
-│   │   │   ├── basic.ts
-│   │   │   ├── choice.ts
-│   │   │   ├── advanced.ts
-│   │   │   ├── file-media.ts
-│   │   │   ├── layout-display.ts
-│   │   │   └── index.ts
-│   │   └── page.ts         # Page type definitions
-│   └── utils.ts            # Utility functions
-├── public/                 # Static assets
-└── package.json            # Dependencies and scripts
-```
-
-## 🚦 Getting Started
-
-### Prerequisites
-- Node.js 20+ 
-- npm or yarn
-
-### Installation
-
-1. Install dependencies:
 ```bash
 npm install
+npm run dev        # http://localhost:3000
 ```
 
-2. Run the development server:
-```bash
-npm run dev
+Open `/dashboard/<any-id>/editor` (for example `/dashboard/demo/editor`); `/dashboard/<id>` redirects there.
+
+### Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build (also type checks) |
+| `npm run start` | Serve the production build |
+| `npm run lint` | `biome check` (lint + format check) |
+| `npm run format` | Format with Biome |
+
+## Routes
+
+| Route | Page |
+| --- | --- |
+| `/` | Landing page |
+| `/auth/login`, `/auth/signup` | Auth screens (UI only) |
+| `/dashboard/[id]` | Redirects to the editor |
+| `/dashboard/[id]/editor` | Form editor |
+| `/dashboard/[id]/responses` | Responses chart (sample data) |
+| `/dashboard/[id]/settings` | Form settings and webhooks (UI only) |
+| `/dashboard/account`, `/assets`, `/people`, `/recents` | Placeholder pages |
+| `/forms/[id]` | Public form page (stub) |
+
+## Project structure
+
+```
+app/                      Next.js routes (see table above)
+components/
+  ui/                     shadcn/ui primitives
+  chat/                   AI assistant panel
+  editable/               Canvas element wrapper and field comments
+  form/                   Element renderer, draft inputs, element picker, tabs
+  inspector/              Properties panel
+  landing/                Landing page sections
+  tools/                  Floating toolbar (tools, add element, search, share)
+  app-sidebar.tsx         Sidebar shell
+  nav-main.tsx            Pages/fields tree with drag and drop
+contexts/app.ts           Zustand store: form pages, selection, undo/redo, comments
+hooks/                    Editor zoom, form actions, sidebar state, misc
+lib/
+  form/                   Field factories, element groups and icons, sample form
+  types/                  Field and page types, form validation/normalization
+  content/landing.ts      Landing page copy
 ```
 
-3. Open [http://localhost:3000](http://localhost:3000) in your browser
+## Architecture notes
 
-### Available Scripts
+- **Single source of truth.** All form edits go through the store (`setFormPages` or `updateElementById`). Every change is validated and normalized by `validateAndNormalizeForm` (`lib/types/runtime-form.ts`) before it is committed. Invalid payloads are rejected and surfaced as validation issues; unknown field types fall back to a description block; duplicate ids are renamed.
+- **Undo/redo** stores whole-form snapshots and skips commits that don't change the form.
+- **Inputs commit on blur or Enter** (`components/form/draft-input.tsx`), so typing does not flood the history.
+- **The renderer is editor-agnostic.** `FormElementRenderer` takes `value`/`onChange` and has no store dependency, so the public form page can reuse it.
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run Biome linter
-- `npm run format` - Format code with Biome
+## Backend integration
 
-## 🏗️ Architecture
+The planned backend (Cloudflare Workers + D1 + R2, Gemini called from a Worker) is not in this repo. The intended seams:
 
-### State Management
-The app uses Zustand for global state management. The main store (`contexts/app.tsx`) manages:
-- Form pages and elements
-- Zoom level and pan position
-- Current page ID
-- Cursor mode (select/pan)
+- **Load a form:** call `useApp.getState().loadFormPages(json)` with the API payload. It validates the data, replaces the form and resets history.
+- **Save a form:** read `useApp.getState().formPages` (already normalized) and send it to the API, e.g. on a debounce or on Publish.
+- **Sample data:** `lib/form/sample-form.ts` is only the initial demo state; remove it once forms load from the API.
+- **AI assistant:** `ChatPanel` accepts `messages`, `onSend`, `loading` and `disabled` props.
+- **Responses:** replace the sample `chartData` in `app/dashboard/[id]/responses/page.tsx`.
 
-### Form Structure
-Forms are organized as:
-- **Pages**: Multiple pages can be created with unique IDs
-- **Elements**: Each page contains an array of form elements
-- **Types**: Elements are strongly typed with TypeScript
+## License
 
-### Component Architecture
-- **UI Components**: Reusable shadcn/ui components in `components/ui/`
-- **Feature Components**: Domain-specific components (chat, form, tools)
-- **Layout Components**: Sidebar, navigation, and layout wrappers
-- **Context Providers**: App state and theme providers
-
-### AI Integration
-- Chat panel integrated with Google Gemini 2.1
-- Session memory linked to each project
-- AI assistant can create, modify, and publish forms
-
-## 🎨 Styling
-
-- **Tailwind CSS 4**: Utility-first CSS framework
-- **CSS Variables**: Theme-aware color system
-- **Dark Mode**: Full dark/light theme support via next-themes
-- **Responsive**: Mobile-first responsive design
-
-## 📝 Code Quality
-
-- **TypeScript**: Strict type checking enabled
-- **Biome**: Fast linter and formatter
-- **ESLint**: Next.js and React recommended rules
-- **Path Aliases**: `@/*` maps to project root
-
-## 🔮 Future Enhancements
-
-Based on the current codebase, planned features include:
-- Form responses view
-- Form settings panel
-- Undo/redo functionality
-- Form publishing and sharing
-- User authentication
-- AI credits system
-- Signature pad field
-- Password field
-
-## 📄 License
-
-Private project - All rights reserved
-
----
-
-Built with ❤️ using Next.js, TypeScript, and AI
+Private project. All rights reserved.

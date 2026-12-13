@@ -11,10 +11,14 @@ import {
 import { CommentConnectorOverlay } from "@/components/editable/comment-connector-overlay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
 import { useApp } from "@/contexts/app";
+import { cn } from "@/lib/utils";
 
 /** Horizontal dashed segment from field edge toward the pin (pixels). */
 const COMMENT_PIN_GUTTER_PX = 52;
@@ -134,7 +138,7 @@ export function ElementCommentPlacementComposer({
   elementId,
   onRequestClose,
 }: ElementCommentPlacementComposerProps) {
-  const { addElementComment } = useApp();
+  const { addElementComment, setCommentPopoverElementId } = useApp();
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
@@ -144,15 +148,13 @@ export function ElementCommentPlacementComposer({
     if (!trimmed) return;
     addElementComment(elementId, trimmed);
     setDraft("");
+    // The composer is replaced by the pin; keep the thread open there.
+    setCommentPopoverElementId(elementId);
   };
 
   return (
     <>
-      <CommentConnectorOverlay
-        anchorRef={anchorRef}
-        panelRef={panelRef}
-        open
-      />
+      <CommentConnectorOverlay anchorRef={anchorRef} panelRef={panelRef} open />
       <span
         aria-hidden
         className="pointer-events-none absolute left-0 top-[14px] z-[18] box-border h-0 -translate-x-full border-t border-dashed border-muted-foreground/75"
@@ -302,7 +304,9 @@ export function ElementCommentPin({ elementId }: ElementCommentPinProps) {
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-sm leading-snug break-words">{c.text}</p>
+                          <p className="text-sm leading-snug break-words">
+                            {c.text}
+                          </p>
                           <p className="mt-1 text-[11px] text-muted-foreground">
                             {formatCommentAge(c.createdAt)}
                           </p>
@@ -314,8 +318,8 @@ export function ElementCommentPin({ elementId }: ElementCommentPinProps) {
                           className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
                           aria-label="Delete comment"
                           onClick={(event) => {
-                            event.stopPropagation()
-                            removeElementComment(elementId, c.id)
+                            event.stopPropagation();
+                            removeElementComment(elementId, c.id);
                           }}
                         >
                           <Trash2 className="size-3.5" />
