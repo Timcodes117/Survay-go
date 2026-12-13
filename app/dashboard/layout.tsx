@@ -1,28 +1,19 @@
 "use client";
 
 import { IconCoins } from "@tabler/icons-react";
-import {
-  ChevronsUpDown,
-  Cog,
-  CoinsIcon,
-  Edit2,
-  Redo2,
-  Share,
-  Undo2,
-  Users,
-} from "lucide-react";
+import { ChevronsUpDown, Redo2, Undo2 } from "lucide-react";
 import type React from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import ChatPanel from "@/components/chat/panel";
 import PropertiesPanel from "@/components/inspector/properties-panel";
-import { ThemeToggle, ThemeToggleButtons } from "@/components/theme-toggle";
+import { ThemeToggleButtons } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { AppProvider, useApp } from "@/contexts/app";
+import { useApp } from "@/contexts/app";
 
 function RightRail() {
   const { rightPanelTab } = useApp();
@@ -41,7 +32,6 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider className="h-svh overflow-hidden">
-      <AppProvider>
         <AppSidebar />
         <SidebarInset className="flex h-full min-h-0 flex-col overflow-hidden">
           <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
@@ -100,7 +90,6 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
             <RightRail />
           </div>
         </SidebarInset>
-      </AppProvider>
     </SidebarProvider>
   );
 }

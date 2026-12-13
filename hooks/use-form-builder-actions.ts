@@ -34,6 +34,9 @@ export function useFormBuilderActions() {
         setSelectedElementId(null)
       }
 
+      const removedIndex = formPages.findIndex((page) => page.id === pageId)
+      if (removedIndex < 0) return
+
       const nextPages = formPages
         .filter((page) => page.id !== pageId)
         .map((page, index) => ({ ...page, order: index + 1 }))
@@ -41,7 +44,9 @@ export function useFormBuilderActions() {
       setFormPages(nextPages)
 
       if (currentPageId === pageId) {
-        const nextId = nextPages[0]?.id ?? null
+        // Focus the page that took the removed page's place (or the new last page).
+        const nextId =
+          nextPages[Math.min(removedIndex, nextPages.length - 1)]?.id ?? null
         if (nextId) {
           focusFormPageInEditor(nextId)
         } else {

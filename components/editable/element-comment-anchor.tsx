@@ -134,7 +134,7 @@ export function ElementCommentPlacementComposer({
   elementId,
   onRequestClose,
 }: ElementCommentPlacementComposerProps) {
-  const { addElementComment } = useApp();
+  const { addElementComment, setCommentPopoverElementId } = useApp();
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
@@ -144,6 +144,8 @@ export function ElementCommentPlacementComposer({
     if (!trimmed) return;
     addElementComment(elementId, trimmed);
     setDraft("");
+    // The composer is replaced by the pin; keep the thread open there.
+    setCommentPopoverElementId(elementId);
   };
 
   return (

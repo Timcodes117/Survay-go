@@ -5,12 +5,9 @@ import { ArrowUp, Check, ChevronsUpDown, Copy, HandIcon, MessageCircle, MousePoi
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { ElementPickerMenu } from "../form/element-picker-menu";
 import { ScrollArea } from "../ui/scroll-area";
 import {
     Sheet,
@@ -24,8 +21,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { useApp } from "@/contexts/app";
 import { useFormBuilderActions } from "@/hooks/use-form-builder-actions";
-import { ELEMENT_GROUPS } from "@/lib/form/element-groups";
-import { ELEMENT_ICON_BY_TYPE } from "@/lib/form/element-icons";
 import { usePathname, useRouter } from "next/navigation";
 
 const FloatingToolBar = () => {
@@ -35,13 +30,13 @@ const FloatingToolBar = () => {
         formPages,
         setCurrentPageId,
         setSelectedElementId,
+        setRightPanelTab,
         commentPlacementActive,
         setCommentPlacementActive,
     } = useApp();
     const { addElementToCurrentPage } = useFormBuilderActions();
     const [activePanel, setActivePanel] = useState<"search" | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
-    const [addElementQuery, setAddElementQuery] = useState("");
     const [inviteEmail, setInviteEmail] = useState("");
     const [showInviteForm, setShowInviteForm] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -107,20 +102,6 @@ const FloatingToolBar = () => {
             .slice(0, 50);
     }, [searchQuery, searchableElements]);
 
-    const filteredElementGroups = useMemo(() => {
-        const query = addElementQuery.trim().toLowerCase();
-        if (!query) return ELEMENT_GROUPS;
-
-        return ELEMENT_GROUPS
-            .map((group) => ({
-                ...group,
-                items: group.items.filter((item) =>
-                    item.label.toLowerCase().includes(query),
-                ),
-            }))
-            .filter((group) => group.items.length > 0);
-    }, [addElementQuery]);
-
     useEffect(() => {
         if (activePanel !== "search") return;
         const timeout = window.setTimeout(() => searchInputRef.current?.focus(), 20);
@@ -138,11 +119,14 @@ const FloatingToolBar = () => {
             if (isEditable) return;
 
             const key = event.key.toLowerCase();
+            const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
             if ((event.ctrlKey || event.metaKey) && key === "f") {
                 event.preventDefault();
                 setActivePanel("search");
                 return;
             }
+            // Leave browser/OS shortcuts such as Cmd+V or Cmd+H alone.
+            if (hasModifier) return;
             if (key === "v") {
                 event.preventDefault();
                 setCursorMode("select");
@@ -166,6 +150,7 @@ const FloatingToolBar = () => {
     const handlePickSearchResult = (pageId: string, elementId: string) => {
         setCurrentPageId(pageId);
         setSelectedElementId(elementId);
+        setRightPanelTab("properties");
         setActivePanel(null);
     };
 
@@ -174,15 +159,13 @@ const FloatingToolBar = () => {
         setActivePanel(null);
     };
 
-    const previewUrl = useMemo(() => {
-        if (typeof window === "undefined" || !formId) return "";
-        return `${window.location.origin}/forms/${formId}`;
-    }, [formId]);
-
+    // Built on click (not during render) so server and client markup match.
     const handleCopyPreviewLink = async () => {
-        if (!previewUrl) return;
+        if (!formId) return;
         try {
-            await navigator.clipboard.writeText(previewUrl);
+            await navigator.clipboard.writeText(
+                `${window.location.origin}/forms/${formId}`,
+            );
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1200);
         } catch {
@@ -230,7 +213,7 @@ const FloatingToolBar = () => {
                         <TooltipContent side="top">Hand / Grab (H)</TooltipContent>
                     </Tooltip>
 
-                    <DropdownMenu onOpenChange={(open) => !open && setAddElementQuery("")}>
+                    <DropdownMenu>
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <DropdownMenuTrigger asChild>
@@ -242,40 +225,10 @@ const FloatingToolBar = () => {
                             <TooltipContent side="top">Add element</TooltipContent>
                         </Tooltip>
                         <DropdownMenuContent side="top" align="center" className="min-w-[340px] w-[340px] p-2">
-                            <div className="px-1 pb-2">
-                                <Input
-                                    value={addElementQuery}
-                                    onChange={(event) => setAddElementQuery(event.target.value)}
-                                    placeholder="Search elements..."
-                                    aria-label="Search add element list"
-                                />
-                            </div>
-                            <ScrollArea className="h-[300px]">
-                                {filteredElementGroups.length > 0 ? filteredElementGroups.map((group, idx) => (
-                                    <React.Fragment key={group.label}>
-                                        <DropdownMenuGroup>
-                                            <DropdownMenuLabel className="text-xs text-muted-foreground">{group.label}</DropdownMenuLabel>
-                                            {group.items.map((item) => (
-                                                <DropdownMenuItem
-                                                    key={item.value}
-                                                    className="cursor-pointer"
-                                                    onClick={() => addElementToCurrentPage(item.value)}
-                                                >
-                                                    <span className="mr-2 inline-flex items-center text-muted-foreground">
-                                                        {React.createElement(ELEMENT_ICON_BY_TYPE[item.value], { size: 14 })}
-                                                    </span>
-                                                    {item.label}
-                                                </DropdownMenuItem>
-                                            ))}
-                                        </DropdownMenuGroup>
-                                        {idx < filteredElementGroups.length - 1 && <DropdownMenuSeparator />}
-                                    </React.Fragment>
-                                )) : (
-                                    <p className="px-2 py-3 text-sm text-muted-foreground">
-                                        No elements found for "{addElementQuery}".
-                                    </p>
-                                )}
-                            </ScrollArea>
+                            <ElementPickerMenu
+                                listClassName="h-[300px]"
+                                onPick={addElementToCurrentPage}
+                            />
                         </DropdownMenuContent>
                     </DropdownMenu>
 
@@ -331,7 +284,7 @@ const FloatingToolBar = () => {
                                     type="button"
                                     className="w-full px-4 py-3 text-sm text-left hover:bg-muted/50 transition-colors flex items-center justify-between"
                                     onClick={handleCopyPreviewLink}
-                                    disabled={!previewUrl}
+                                    disabled={!formId}
                                 >
                                     <span>Copy link</span>
                                     {copied ? <Check className="size-4" /> : <Copy className="size-4" />}

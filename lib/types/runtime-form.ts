@@ -1,4 +1,4 @@
-import type { FormField, FormPage } from "./index"
+import type { BaseField, FormField, FormPage } from "./index"
 
 export type ValidationSeverity = "error" | "warning"
 
@@ -16,7 +16,7 @@ export interface FormValidationResult {
   warnings: ValidationIssue[]
 }
 
-const FIELD_TYPES = new Set([
+const FIELD_TYPES: ReadonlySet<string> = new Set([
   "text",
   "textarea",
   "number",
@@ -40,7 +40,7 @@ const FIELD_TYPES = new Set([
   "time",
   "address",
   "url",
-] as const)
+])
 
 const toRecord = (value: unknown): Record<string, unknown> | null => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null
@@ -67,7 +67,25 @@ const toStringArrayOrUndefined = (value: unknown): string[] | undefined => {
   return value.filter((entry): entry is string => typeof entry === "string")
 }
 
-const normalizeField = (
+/** Choice options must be non-empty strings (empty values break `<Select.Item>`). */
+const toOptions = (value: unknown): string[] =>
+  (toStringArrayOrUndefined(value) ?? []).map((option, index) =>
+    option.trim().length > 0 ? option : `Option ${index + 1}`,
+  )
+
+const isDefaultValue = (value: unknown): value is BaseField["defaultValue"] =>
+  value === null ||
+  typeof value === "string" ||
+  typeof value === "boolean" ||
+  (typeof value === "number" && Number.isFinite(value))
+
+/** Drop keys whose value is `undefined` so `"key" in field` reflects real data. */
+const stripUndefined = <T extends object>(value: T): T =>
+  Object.fromEntries(
+    Object.entries(value).filter(([, entry]) => entry !== undefined),
+  ) as T
+
+const normalizeFieldShape = (
   rawField: unknown,
   pageIndex: number,
   fieldIndex: number,
@@ -122,9 +140,12 @@ const normalizeField = (
       typeof fieldRecord.helpText === "string" && fieldRecord.helpText.trim().length > 0
         ? fieldRecord.helpText
         : undefined,
+    defaultValue: isDefaultValue(fieldRecord.defaultValue)
+      ? fieldRecord.defaultValue
+      : undefined,
   }
 
-  if (!FIELD_TYPES.has(type as (typeof FIELD_TYPES extends Set<infer T> ? T : never))) {
+  if (!FIELD_TYPES.has(type)) {
     warnings.push({
       code: "field.unknown_type",
       fieldPath: `${fieldPath}.type`,
@@ -153,7 +174,7 @@ const normalizeField = (
       return {
         ...base,
         type,
-        options: toStringArrayOrUndefined(fieldRecord.options) ?? [],
+        options: toOptions(fieldRecord.options),
       }
     case "file":
     case "image":
@@ -239,6 +260,56 @@ const normalizeField = (
   }
 }
 
+const normalizeField = (
+  ...args: Parameters<typeof normalizeFieldShape>
+): FormField => stripUndefined(normalizeFieldShape(...args))
+
+/**
+ * Make ids unique across the whole form. Duplicate ids (e.g. from a pasted or
+ * AI-generated payload) break React keys, selection and drag-and-drop.
+ */
+const dedupeIds = (pages: FormPage[], warnings: ValidationIssue[]): FormPage[] => {
+  const seenPageIds = new Set<string>()
+  const seenElementIds = new Set<string>()
+  const uniqueId = (id: string, seen: Set<string>) => {
+    let candidate = id
+    let suffix = 2
+    while (seen.has(candidate)) {
+      candidate = `${id}-${suffix}`
+      suffix++
+    }
+    seen.add(candidate)
+    return candidate
+  }
+
+  return pages.map((page, pageIndex) => {
+    const pageId = uniqueId(page.id, seenPageIds)
+    if (pageId !== page.id) {
+      warnings.push({
+        code: "page.duplicate_id",
+        fieldPath: `pages[${pageIndex}].id`,
+        message: `Duplicate page id "${page.id}" renamed to "${pageId}".`,
+        severity: "warning",
+      })
+    }
+    return {
+      ...page,
+      id: pageId,
+      elements: page.elements.map((element, fieldIndex) => {
+        const elementId = uniqueId(element.id, seenElementIds)
+        if (elementId === element.id) return element
+        warnings.push({
+          code: "field.duplicate_id",
+          fieldPath: `pages[${pageIndex}].elements[${fieldIndex}].id`,
+          message: `Duplicate field id "${element.id}" renamed to "${elementId}".`,
+          severity: "warning",
+        })
+        return { ...element, id: elementId }
+      }),
+    }
+  })
+}
+
 export const validateAndNormalizeForm = (payload: unknown): FormValidationResult => {
   const errors: ValidationIssue[] = []
   const warnings: ValidationIssue[] = []
@@ -293,7 +364,7 @@ export const validateAndNormalizeForm = (payload: unknown): FormValidationResult
 
   return {
     ok: errors.length === 0,
-    value: normalizedPages,
+    value: dedupeIds(normalizedPages, warnings),
     errors,
     warnings,
   }

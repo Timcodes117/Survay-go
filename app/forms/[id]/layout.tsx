@@ -1,21 +1,10 @@
-import React from 'react'
-import Link from 'next/link'
+import type React from "react";
 
-const layout = ({ children }: { children: React.ReactNode }) => {
-  return (
-    <div>
-        <header>
-            <h1>Form</h1>
-            <nav>
-                <ul>
-                    <li><Link href="/forms">Forms</Link></li>
-                    <li><Link href="/forms/new">New Form</Link></li>
-                </ul>
-            </nav>
-        </header>
-        {children}
-    </div>
-  )
+/** Public form shell. The respondent-facing form renderer is not built yet. */
+export default function PublicFormLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <div className="min-h-dvh bg-background">{children}</div>;
 }
-
-export default layout

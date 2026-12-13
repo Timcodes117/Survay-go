@@ -51,7 +51,6 @@ export default function EditorPage() {
     handlePanPointerMove,
     handlePanPointerUp,
   } = useEditorZoom({ zoom, setZoom });
-  const pageRefs = useRef<Record<string, HTMLElement | null>>({});
   const visibilityRatiosRef = useRef<Record<string, number>>({});
   const canvasMeasureRef = useRef<HTMLDivElement>(null);
   const [canvasContentHeight, setCanvasContentHeight] = useState(0);
@@ -78,8 +77,12 @@ export default function EditorPage() {
     return () => observer.disconnect();
   }, []);
 
+  // Re-observe only when the set of pages changes, not on every edit.
+  const pageIdsKey = formPages.map((page) => page.id).join("|");
+
   useEffect(() => {
-    if (!formPages?.length) return;
+    const pageIds = pageIdsKey ? pageIdsKey.split("|") : [];
+    if (pageIds.length === 0) return;
 
     const setupObserver = () => {
       const thresholds = Array.from({ length: 21 }, (_, i) => i / 20);
@@ -118,12 +121,12 @@ export default function EditorPage() {
         { threshold: thresholds },
       );
 
-      formPages.forEach((p) => {
+      for (const pageId of pageIds) {
         const el = document.querySelector(
-          `[data-page-id="${p.id}"]`,
-        ) as HTMLElement;
+          `[data-page-id="${CSS.escape(pageId)}"]`,
+        );
         if (el) observer.observe(el);
-      });
+      }
 
       return observer;
     };
@@ -138,12 +141,12 @@ export default function EditorPage() {
       if (observer) observer.disconnect();
       visibilityRatiosRef.current = {};
     };
-  }, [formPages, setCurrentPageId]);
+  }, [pageIdsKey, setCurrentPageId]);
 
   useEffect(() => {
     if (!selectedElementId) return;
     const target = document.querySelector(
-      `[data-element-id="${selectedElementId}"]`,
+      `[data-element-id="${CSS.escape(selectedElementId)}"]`,
     ) as HTMLElement | null;
     if (!target) return;
 
@@ -155,7 +158,7 @@ export default function EditorPage() {
     const pageId = canvasScrollTargetPageId;
     const timeoutId = window.setTimeout(() => {
       const node = document.querySelector(
-        `[data-page-id="${pageId}"]`,
+        `[data-page-id="${CSS.escape(pageId)}"]`,
       ) as HTMLElement | null;
       if (node) {
         node.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -179,13 +182,19 @@ export default function EditorPage() {
             <AlertTitle>Form validation issues detected</AlertTitle>
             <AlertDescription>
               <div className="space-y-1">
-                {validationErrors.slice(0, 3).map((issue, index) => (
-                  <p key={`error-${issue.code}-${index}`} className="text-xs">
+                {validationErrors.slice(0, 3).map((issue) => (
+                  <p
+                    key={`error-${issue.code}-${issue.fieldPath}`}
+                    className="text-xs"
+                  >
                     Error: {issue.message}
                   </p>
                 ))}
-                {validationWarnings.slice(0, 3).map((issue, index) => (
-                  <p key={`warning-${issue.code}-${index}`} className="text-xs">
+                {validationWarnings.slice(0, 3).map((issue) => (
+                  <p
+                    key={`warning-${issue.code}-${issue.fieldPath}`}
+                    className="text-xs"
+                  >
                     Warning: {issue.message}
                   </p>
                 ))}
@@ -206,6 +215,9 @@ export default function EditorPage() {
       )}
 
       <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
+        {/* Clicking empty canvas clears the selection; keyboard users use the sidebar. */}
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: canvas background */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: canvas background */}
         <div
           ref={scrollAreaRootRef}
           className={`min-h-0 w-full flex-1 ${cursorMode === "pan" ? "cursor-grab active:cursor-grabbing" : ""}`}
@@ -264,9 +276,6 @@ export default function EditorPage() {
                   {formPages.map((page) => (
                     <div
                       key={page.id}
-                      ref={(el) => {
-                        pageRefs.current[page.id] = el;
-                      }}
                       data-page-id={page.id}
                       className="relative mx-auto mb-10 w-[595px] max-w-[595px] min-h-[842px] scroll-mt-20 space-y-6 overflow-visible border-[0.5px] bg-background p-8 shadow-2xl"
                     >

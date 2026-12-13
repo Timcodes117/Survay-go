@@ -1,355 +1,259 @@
-import React from 'react'
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
-import type { FormField } from '@/lib/types'
-import { useApp } from '@/contexts/app'
+import type React from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { DraftInput } from "@/components/form/draft-input";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import type { ChoiceField, FormField } from "@/lib/types";
 
 interface FormElementRendererProps {
-  element: FormField
-  value?: unknown
-  onChange?: (value: unknown) => void
-  disabled?: boolean
+  element: FormField;
+  value?: unknown;
+  onChange?: (value: unknown) => void;
+  disabled?: boolean;
+  /**
+   * Editor only: when set, radio/checkbox option labels become inline inputs
+   * that commit on blur. Keeps this renderer free of editor state so the
+   * public form page can reuse it.
+   */
+  onOptionCommit?: (optionIndex: number, nextValue: string) => void;
+}
+
+const asString = (value: unknown) => (typeof value === "string" ? value : "");
+
+function ChoiceOptions({
+  element,
+  value,
+  disabled,
+  onChange,
+  onOptionCommit,
+}: {
+  element: Extract<ChoiceField, { type: "radio" | "checkbox" }>;
+  value: unknown;
+  disabled: boolean;
+  onChange: (value: unknown) => void;
+  onOptionCommit?: (optionIndex: number, nextValue: string) => void;
+}) {
+  const isRadio = element.type === "radio";
+  const selectedValues = Array.isArray(value) ? value : [];
+
+  return (
+    <div className="space-y-2">
+      {element.options.map((option, index) => {
+        const inputId = `${element.id}-${index}`;
+        return (
+          // Options are plain strings and may repeat, so the index is the only stable key.
+          // biome-ignore lint/suspicious/noArrayIndexKey: see above
+          <div key={index} className="flex items-center space-x-2">
+            <input
+              type={isRadio ? "radio" : "checkbox"}
+              id={inputId}
+              name={isRadio ? element.id : undefined}
+              value={option}
+              checked={
+                isRadio ? value === option : selectedValues.includes(option)
+              }
+              onChange={(e) => {
+                if (isRadio) {
+                  onChange(e.target.value);
+                } else if (e.target.checked) {
+                  onChange([...selectedValues, option]);
+                } else {
+                  onChange(selectedValues.filter((v) => v !== option));
+                }
+              }}
+              disabled={disabled}
+              className="h-4 w-4 text-primary"
+            />
+            {onOptionCommit ? (
+              <DraftInput
+                aria-label={`Option ${index + 1}`}
+                value={option}
+                onCommit={(next) => onOptionCommit(index, next)}
+              />
+            ) : (
+              <Label htmlFor={inputId} className="text-sm font-normal">
+                {option}
+              </Label>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FileSizeHint({ maxSizeMB }: { maxSizeMB?: number }) {
+  if (!maxSizeMB || maxSizeMB <= 0) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Maximum file size: {maxSizeMB}MB
+    </p>
+  );
 }
 
 const FormElementRenderer: React.FC<FormElementRendererProps> = ({
   element,
   value,
   onChange,
-  disabled = false
+  disabled = false,
+  onOptionCommit,
 }) => {
-  const { formPages, setFormPages, cursorMode } = useApp()
-  
-  const handleChange = (newValue: unknown) => {
-    if (onChange) {
-      onChange(newValue)
-    }
-  }
+  const handleChange = (newValue: unknown) => onChange?.(newValue);
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) =>
+    handleChange(e.target.files?.[0]);
 
-  const handleOptionChange = (optionIndex: number, newValue: string) => {
-    // Only update if element has options (radio, checkbox, select)
-    if (!('options' in element) || !element.options) return
-    
-    const elementWithOptions = element as any // Type assertion for elements with options
-    
-    setFormPages(prevPages => 
-      prevPages.map(page => ({
-        ...page,
-        elements: page.elements.map((el: any) => 
-          el.id === element.id 
-            ? { 
-                ...el, 
-                options: elementWithOptions.options?.map((option: string, index: number) => 
-                  index === optionIndex ? newValue : option
-                )
-              }
-            : el
-        )
-      }))
-    )
-  }
+  const textInputProps = {
+    disabled,
+    value: asString(value),
+    onChange: (
+      e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => handleChange(e.target.value),
+    className: "placeholder:text-muted-foreground",
+  };
 
-  const renderBasicInput = () => {
-    const normalizedBasicValue =
-      typeof value === "string" || typeof value === "number" ? value : ""
-    const commonProps = {
-      disabled,
-      placeholder: element.placeholder,
-      value: normalizedBasicValue,
-      onChange: (e: React.ChangeEvent<HTMLInputElement>) => handleChange(e.target.value),
-      className: "placeholder:text-muted-foreground",
-      onPointerDown: (e: React.PointerEvent) => e.stopPropagation(),
-      onMouseDown: (e: React.MouseEvent) => e.stopPropagation()
-    }
-
+  const renderElement = () => {
     switch (element.type) {
-      case 'text':
-        return <Input type="text" {...commonProps} />
-      case 'email':
-        return <Input type="email" {...commonProps} />
-      case 'password':
-        return <Input type="password" {...commonProps} />
-      case 'phone':
-        return <Input type="tel" {...commonProps} />
-      case 'number':
+      case "text":
         return (
-          <Input 
-            type="number" 
-            {...commonProps}
+          <Input type="text" placeholder={element.placeholder} {...textInputProps} />
+        );
+      case "email":
+        return (
+          <Input type="email" placeholder={element.placeholder} {...textInputProps} />
+        );
+      case "password":
+        return (
+          <Input
+            type="password"
+            placeholder={element.placeholder}
+            {...textInputProps}
+          />
+        );
+      case "phone":
+        return (
+          <Input type="tel" placeholder={element.placeholder} {...textInputProps} />
+        );
+      case "url":
+        return (
+          <Input type="url" placeholder={element.placeholder} {...textInputProps} />
+        );
+      case "date":
+        return <Input type="date" {...textInputProps} />;
+      case "time":
+        return <Input type="time" {...textInputProps} />;
+      case "number":
+        return (
+          <Input
+            type="number"
+            placeholder={element.placeholder}
+            {...textInputProps}
+            value={
+              typeof value === "number" || typeof value === "string" ? value : ""
+            }
             min={element.min}
             max={element.max}
             step={element.step}
           />
-        )
-      case 'textarea':
+        );
+      case "textarea":
+        return <Textarea placeholder={element.placeholder} {...textInputProps} />;
+      case "address":
         return (
           <Textarea
-            disabled={disabled}
-            placeholder={element.placeholder}
-            value={typeof value === "string" ? value : ""}
-            className="placeholder:text-muted-foreground"
-            onChange={(e) => handleChange(e.target.value)}
-            onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-            onMouseDown={(e: React.MouseEvent) => cursorMode !== "pan" && e.stopPropagation()}
+            placeholder={element.placeholder || "Enter address"}
+            {...textInputProps}
           />
-        )
-      default:
-        return <Input type="text" {...commonProps} />
-    }
-  }
+        );
 
-  const renderChoiceInput = () => {
-    switch (element.type) {
-      case 'radio':
+      case "radio":
+      case "checkbox":
         return (
-          <div className="space-y-2">
-            {(element as any).options?.map((option: string, index: number) => (
-              <div key={index} className="flex items-center space-x-2">
-                <input
-                  type="radio"
-                  id={`${element.id}-${index}`}
-                  name={element.id}
-                  value={option}
-                  checked={value === option}
-                  onChange={(e) => handleChange(e.target.value)}
-                  disabled={disabled}
-                  className="h-4 w-4 text-primary"
-                  onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-                  onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-                />
-                {!disabled && <Label htmlFor={`${element.id}-${index}`} className="text-sm font-normal">
-                  {option}
-                </Label>}
-                {disabled && <Input 
-                  type="text" 
-                  value={option} 
-                  onChange={(e) => handleOptionChange(index, e.target.value)}
-                  onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-                  onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-                />}
-              </div>
-            ))}
-          </div>
-        )
-      
-      case 'checkbox':
-        return (
-          <div className="space-y-2">
-            {(element as any).options?.map((option: string, index: number) => (
-              <div key={index} className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id={`${element.id}-${index}`}
-                  value={option}
-                  checked={Array.isArray(value) ? value.includes(option) : false}
-                  onChange={(e) => {
-                    const currentValues = Array.isArray(value) ? value : []
-                    if (e.target.checked) {
-                      handleChange([...currentValues, option])
-                    } else {
-                      handleChange(currentValues.filter((v: string) => v !== option))
-                    }
-                  }}
-                  disabled={disabled}
-                  className="h-4 w-4 text-primary"
-                  onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-                  onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-                />
-               {!disabled && <Label htmlFor={`${element.id}-${index}`} className="text-sm font-normal">
-                  {option}
-                </Label>}
-               {disabled && <Input 
-                  type="text" 
-                  value={option} 
-                  onChange={(e) => handleOptionChange(index, e.target.value)}
-                  onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-                  onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-                />}
-
-              </div>
-            ))}
-          </div>
-        )
-      
-      case 'select':
+          <ChoiceOptions
+            element={element}
+            value={value}
+            disabled={disabled}
+            onChange={handleChange}
+            onOptionCommit={onOptionCommit}
+          />
+        );
+      case "select": {
+        // Radix Select throws on empty-string item values.
+        const options = element.options.filter((option) => option !== "");
         return (
           <Select
-            value={typeof value === "string" ? value : ""}
+            value={asString(value)}
             onValueChange={handleChange}
             disabled={disabled}
           >
             <SelectTrigger className="placeholder:text-muted-foreground">
-              <SelectValue placeholder={element.placeholder || 'Select an option'} />
+              <SelectValue
+                placeholder={element.placeholder || "Select an option"}
+              />
             </SelectTrigger>
             <SelectContent>
-              {(element as any).options?.map((option: string, index: number) => (
-                <SelectItem key={index} value={option}>
+              {Array.from(new Set(options)).map((option) => (
+                <SelectItem key={option} value={option}>
                   {option}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        )
-      
-      default:
-        return null
-    }
-  }
+        );
+      }
 
-  const renderAdvancedInput = () => {
-    switch (element.type) {
-      case 'date':
-        return (
-          <Input
-            type="date"
-            disabled={disabled}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => handleChange(e.target.value)}
-            className="placeholder:text-muted-foreground"
-            onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-            onMouseDown={(e: React.MouseEvent) => cursorMode !== "pan" && e.stopPropagation()}
-          />
-        )
-      
-      case 'time':
-        return (
-          <Input
-            type="time"
-            disabled={disabled}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => handleChange(e.target.value)}
-            className="placeholder:text-muted-foreground"
-            onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-            onMouseDown={(e: React.MouseEvent) => cursorMode !== "pan" && e.stopPropagation()}
-          />
-        )
-      
-      case 'url':
-        return (
-          <Input
-            type="url"
-            disabled={disabled}
-            placeholder={element.placeholder}
-            value={typeof value === "string" ? value : ""}
-            onChange={(e) => handleChange(e.target.value)}
-            className="placeholder:text-muted-foreground"
-            onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-            onMouseDown={(e: React.MouseEvent) => cursorMode !== "pan" && e.stopPropagation()}
-          />
-        )
-      
-      case 'address':
-        return (
-          <div className="space-y-2">
-            <Textarea
-              disabled={disabled}
-              placeholder={element.placeholder || 'Enter address'}
-              value={typeof value === "string" ? value : ""}
-              onChange={(e) => handleChange(e.target.value)}
-              className="placeholder:text-muted-foreground"
-              onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-              onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-            />
-          </div>
-        )
-      
-      default:
-        return null
-    }
-  }
-
-  const renderFileMediaInput = () => {
-    switch (element.type) {
-      case 'file':
+      case "file":
+      case "image":
         return (
           <div className="space-y-2">
             <Input
               type="file"
               disabled={disabled}
-              accept={element.accept?.join(',')}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                handleChange(file)
-              }}
-              className="placeholder:text-muted-foreground"
-              onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-              onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
+              accept={
+                element.accept?.join(",") ||
+                (element.type === "image" ? "image/*" : undefined)
+              }
+              onChange={handleFile}
             />
-            {element.maxSizeMB && (
-              <p className="text-xs text-muted-foreground">
-                Maximum file size: {element.maxSizeMB}MB
-              </p>
-            )}
+            <FileSizeHint maxSizeMB={element.maxSizeMB} />
           </div>
-        )
-      
-      case 'image':
+        );
+      case "signature":
         return (
-          <div className="space-y-2">
-            <Input
-              type="file"
-              disabled={disabled}
-              accept={element.accept?.join(',') || 'image/*'}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                handleChange(file)
-              }}
-              className="placeholder:text-muted-foreground"
-              onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-              onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-            />
-            {element.maxSizeMB && (
-              <p className="text-xs text-muted-foreground">
-                Maximum file size: {element.maxSizeMB}MB
-              </p>
-            )}
-          </div>
-        )
-      case 'signature':
-        return (
-          <div className="space-y-2">
-            <Input
-              type="file"
-              disabled={disabled}
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                handleChange(file)
-              }}
-              className="placeholder:text-muted-foreground"
-              onPointerDown={(e: React.PointerEvent) => cursorMode !== "pan" && e.stopPropagation()}
-              onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
-            />
-          </div>
-        )
-      
-      default:
-        return null
-    }
-  }
+          <Input
+            type="file"
+            disabled={disabled}
+            accept="image/*"
+            onChange={handleFile}
+          />
+        );
 
-  const renderLayoutDisplay = () => {
-    switch (element.type) {
-      case 'heading': {
-        const level = element.level && element.level >= 1 && element.level <= 6 ? element.level : 2
-        const HeadingTag = `h${level}` as React.ElementType
+      case "heading": {
+        const level =
+          element.level && element.level >= 1 && element.level <= 6
+            ? element.level
+            : 2;
+        const HeadingTag = `h${level}` as React.ElementType;
         return (
           <HeadingTag className="text-lg font-semibold">
-            {element.label || 'Untitled Heading'}
+            {element.label || "Untitled Heading"}
           </HeadingTag>
-        )
+        );
       }
-      
-      case 'description':
+      case "description":
         return (
           <p className="text-sm text-muted-foreground">
-            {element.text || 'No description provided'}
+            {element.text || "No description provided"}
           </p>
-        )
-      
+        );
       case "markdown":
         return (
           <div className="text-sm leading-6 text-foreground [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_h1]:text-2xl [&_h1]:font-semibold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_li]:ml-4 [&_ol]:list-decimal [&_p]:text-muted-foreground [&_ul]:list-disc">
@@ -357,11 +261,13 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
               {element.content || "No content provided"}
             </ReactMarkdown>
           </div>
-        )
-
-      case 'headingDescriptionGroup':
+        );
+      case "headingDescriptionGroup":
         return (
-          <div style={{ display: "flex", flexDirection: "column", rowGap: `${Math.max(0, element.gapY ?? 8)}px` }}>
+          <div
+            className="flex flex-col"
+            style={{ rowGap: `${Math.max(0, element.gapY ?? 8)}px` }}
+          >
             <h2 className="text-lg font-semibold">
               {element.heading || element.label || "Untitled Heading"}
             </h2>
@@ -369,101 +275,65 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
               {element.text || "No description provided"}
             </p>
           </div>
-        )
-      
-      case 'divider':
-        return <hr className="border-t border-muted-foreground/25" />
-      
-      case 'media':
+        );
+      case "divider":
+        return <hr className="border-t border-muted-foreground/25" />;
+      case "media":
+        if (!element.url) return null;
+        if (element.mediaType === "video") {
+          return (
+            // biome-ignore lint/a11y/useMediaCaption: user-supplied video; captions are not configurable yet.
+            <video
+              src={element.url}
+              controls
+              className="max-w-full h-auto rounded-lg"
+            />
+          );
+        }
         return (
-          <div className="space-y-2">
-            {element.mediaType === 'image' && element.url && (
-              <div className={element.imageWidth === "fixed" ? "w-[320px]" : "w-full"}>
-                <img
-                  src={element.url}
-                  alt={element.label || 'Media'}
-                  className={`w-full ${element.imageFit === "contain" ? "object-contain bg-muted/20" : "object-cover"}`}
-                  style={{
-                    height: element.imageHeightPx ?? 240,
-                    borderRadius: element.imageBorderRadiusPx ?? 8,
-                  }}
-                />
-              </div>
-            )}
-            {element.mediaType === 'video' && element.url && (
-              <video 
-                src={element.url} 
-                controls 
-                className="max-w-full h-auto rounded-lg"
-              />
-            )}
+          <div
+            className={element.imageWidth === "fixed" ? "w-[320px]" : "w-full"}
+          >
+            {/* biome-ignore lint/performance/noImgElement: arbitrary user URLs; next/image would need every host allow-listed. */}
+            <img
+              src={element.url}
+              alt={element.label || "Media"}
+              className={`w-full ${element.imageFit === "contain" ? "object-contain bg-muted/20" : "object-cover"}`}
+              style={{
+                height: element.imageHeightPx ?? 240,
+                borderRadius: element.imageBorderRadiusPx ?? 8,
+              }}
+            />
           </div>
-        )
-      
-      case 'pageBreak':
+        );
+      case "pageBreak":
         return (
           <div className="flex items-center justify-center py-8">
-            <div className="flex-1 border-t border-muted-foreground/25"></div>
-            <span className="px-4 text-xs text-muted-foreground">Page Break</span>
-            <div className="flex-1 border-t border-muted-foreground/25"></div>
+            <div className="flex-1 border-t border-muted-foreground/25" />
+            <span className="px-4 text-xs text-muted-foreground">
+              Page Break
+            </span>
+            <div className="flex-1 border-t border-muted-foreground/25" />
           </div>
-        )
-      
-      default:
-        return null
+        );
+      default: {
+        const unknownType: never = element;
+        void unknownType;
+        return (
+          <Input type="text" disabled placeholder="Unknown element type" />
+        );
+      }
     }
-  }
-
-  // Determine which renderer to use based on element type
-  const renderElement = () => {
-    switch (element.type) {
-      case "text":
-      case "email":
-      case "password":
-      case "phone":
-      case "number":
-      case "textarea":
-        return renderBasicInput()
-      case "radio":
-      case "checkbox":
-      case "select":
-        return renderChoiceInput()
-      case "date":
-      case "time":
-      case "address":
-      case "url":
-        return renderAdvancedInput()
-      case "file":
-      case "image":
-      case "signature":
-        return renderFileMediaInput()
-      case "heading":
-      case "description":
-      case "markdown":
-      case "headingDescriptionGroup":
-      case "divider":
-      case "media":
-      case "pageBreak":
-        return renderLayoutDisplay()
-      default:
-        return <Input type="text" disabled placeholder="Unknown element type" />
-    }
-  }
+  };
 
   return (
     <div className="space-y-2">
-      {/* {element.label && !['heading', 'description', 'headingDescriptionGroup', 'divider', 'media', 'pageBreak'].includes(element.type) && (
-        <Label className="text-sm font-medium">
-          {element.label}
-          {element.required && <span className="text-destructive ml-1">*</span>}
-        </Label>
-      )} */}
       {renderElement()}
       {element.helpText && (
         <p className="text-xs text-muted-foreground">{element.helpText}</p>
       )}
     </div>
-  )
-}
+  );
+};
 
-export default FormElementRenderer
+export default FormElementRenderer;
