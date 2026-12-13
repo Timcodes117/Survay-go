@@ -1,7 +1,6 @@
 "use client";
 
-import type * as React from "react";
-
+import Link from "next/link";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -16,20 +15,24 @@ export function NavDocuments({
   items: {
     name: string;
     url: string;
-    icon: React.ElementType;
+    active?: boolean;
   }[];
 }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Recent Projects</SidebarGroupLabel>
       <SidebarMenu>
+        {items.length === 0 ? (
+          <p className="px-2 py-1 text-xs text-muted-foreground">
+            No other forms yet.
+          </p>
+        ) : null}
         {items.map((item) => (
-          <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton asChild>
-              <a href={item.url}>
-                {/* <item.icon /> */}
-                <span>{item.name}</span>
-              </a>
+          <SidebarMenuItem key={item.url}>
+            <SidebarMenuButton asChild isActive={item.active}>
+              <Link href={item.url}>
+                <span className="truncate">{item.name}</span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

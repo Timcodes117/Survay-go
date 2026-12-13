@@ -1,9 +1,10 @@
-import { ArrowUp, FileIcon } from "lucide-react";
+import { ArrowUp, FileIcon, Square } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../ui/button";
 
 interface ChatInputProps {
   onSend?: (message: string) => void;
+  onStop?: () => void;
   placeholder?: string;
   model?: string;
   disabled?: boolean;
@@ -13,8 +14,9 @@ interface ChatInputProps {
 
 const ChatInput = ({
   onSend,
+  onStop,
   placeholder = "Enter a prompt to start building..",
-  model = "Gemini 2.1",
+  model = "Gemini",
   disabled = false,
   loading = false,
   currentPage,
@@ -57,14 +59,24 @@ const ChatInput = ({
             <p>{model}</p>
           </div>
 
-          <Button
-            variant="secondary"
-            className="rounded-xl text-sm !h-8"
-            onClick={send}
-            disabled={!canSend}
-          >
-            Send <ArrowUp size={14} />
-          </Button>
+          {loading && onStop ? (
+            <Button
+              variant="secondary"
+              className="rounded-xl text-sm !h-8"
+              onClick={onStop}
+            >
+              Stop <Square size={12} />
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              className="rounded-xl text-sm !h-8"
+              onClick={send}
+              disabled={!canSend}
+            >
+              Send <ArrowUp size={14} />
+            </Button>
+          )}
         </div>
       </div>
     </div>

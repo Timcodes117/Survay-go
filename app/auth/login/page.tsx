@@ -1,7 +1,51 @@
+"use client";
+
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useState } from "react";
+import {
+  AuthError,
+  authInputClass,
+  GoogleButton,
+  nextFromLocation,
+} from "@/components/auth/google-button";
+import { useAuth } from "@/contexts/auth";
+import { errorMessage } from "@/lib/services";
 
 const Page = () => {
+  const { signIn, signInWithGoogle } = useAuth();
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState<"email" | "google" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (
+    kind: "email" | "google",
+    action: () => Promise<unknown>,
+  ) => {
+    setError(null);
+    setPending(kind);
+    try {
+      await action();
+      router.replace(nextFromLocation());
+    } catch (err) {
+      setError(errorMessage(err));
+      setPending(null);
+    }
+  };
+
+  const onSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    void run("email", () => signIn(email, password));
+  };
+
   return (
     <div className="w-full max-w-md">
       <div className="rounded-2xl  p-8">
@@ -22,18 +66,11 @@ const Page = () => {
         </div>
 
         <div className="space-y-4">
-          <button
-            type="button"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-black font-medium transition hover:bg-accent"
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3 .8 3.7 1.5l2.5-2.4C16.8 3.6 14.6 2.7 12 2.7 6.9 2.7 2.7 6.9 2.7 12s4.2 9.3 9.3 9.3c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.1-1.6H12Z"
-              />
-            </svg>
-            Continue with Google
-          </button>
+          <GoogleButton
+            onClick={() => run("google", signInWithGoogle)}
+            loading={pending === "google"}
+            disabled={pending !== null}
+          />
 
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -44,23 +81,43 @@ const Page = () => {
             </div>
           </div>
 
-          <form className="space-y-3">
+          <form className="space-y-3" onSubmit={onSubmit} noValidate>
+            <AuthError message={error} />
             <label htmlFor="email" className="sr-only">
               Email
             </label>
             <input
               id="email"
               type="email"
+              autoComplete="email"
               placeholder="Enter your email"
-              className="w-full rounded-lg border   text-black border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={authInputClass}
             />
+            <label htmlFor="password" className="sr-only">
+              Password
+            </label>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={authInputClass}
+            />
+            <button
+              type="submit"
+              disabled={pending !== null}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
+            >
+              {pending === "email" && (
+                <Loader2 className="size-4 animate-spin" />
+              )}
+              Continue with email
+            </button>
           </form>
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90"
-          >
-            Continue with email
-          </button>
 
           <p className="text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
