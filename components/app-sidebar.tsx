@@ -55,54 +55,6 @@ const data = {
     },
    
   ],
-  navClouds: [
-    {
-      title: "Capture",
-      icon: IconCamera,
-      isActive: true,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Proposal",
-      icon: IconFileDescription,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Prompts",
-      icon: IconFileAi,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-  ],
   navSecondary: [
     {
       title: "Settings",
@@ -195,10 +147,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <Sidebar
         collapsible="offcanvas"
         className="border-0 group-data-[side=left]:border-0 group-data-[side=right]:border-0"
-        style={{
-          ["--sidebar" as any]: "transparent",
-          ["--sidebar-border" as any]: "transparent",
-        } as React.CSSProperties}
+        style={
+          {
+            "--sidebar": "transparent",
+            "--sidebar-border": "transparent",
+          } as React.CSSProperties
+        }
         {...props}
       >
         <SidebarHeader>

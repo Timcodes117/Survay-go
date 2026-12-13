@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { type ComponentType } from "react"
 
 import {
   SidebarGroup,
@@ -17,7 +16,7 @@ export function NavDocuments({
   items: {
     name: string
     url: string
-    icon: ComponentType<any>
+    icon: React.ElementType
   }[]
 }) {
   return (

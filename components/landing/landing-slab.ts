@@ -7,8 +7,5 @@ export const landingSlabBaseClass =
 export const landingSlabFeatureHeightClass =
   "h-[300px] sm:h-[340px] lg:h-[380px]";
 
-/** Pattern gallery phone pedestals (horizontal strip). */
-export const landingSlabPatternHeightClass = "h-[360px] sm:h-[400px]";
-
 /** Testimonial avatar strip. */
 export const landingSlabTestimonialHeightClass = "h-[220px] sm:h-[240px]";
