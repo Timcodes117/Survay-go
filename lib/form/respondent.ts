@@ -4,6 +4,9 @@ import type { FormField, FormPage } from "@/lib/types";
 
 export interface FormStep {
   key: string;
+  /** The page name, with "(continued)" for parts after a page break. */
+  title: string;
+  description?: string;
   elements: FormField[];
 }
 
@@ -15,12 +18,22 @@ export interface FormStep {
 export function buildSteps(pages: FormPage[]): FormStep[] {
   const steps: FormStep[] = [];
   for (const page of [...pages].sort((a, b) => a.order - b.order)) {
-    let current: FormStep = { key: page.id, elements: [] };
+    const title = page.alias.trim() || `Page ${page.order}`;
+    let current: FormStep = {
+      key: page.id,
+      title,
+      description: page.description?.trim() || undefined,
+      elements: [],
+    };
     for (const element of page.elements) {
       if (element.visible === false) continue;
       if (element.type === "pageBreak") {
         steps.push(current);
-        current = { key: `${page.id}:${element.id}`, elements: [] };
+        current = {
+          key: `${page.id}:${element.id}`,
+          title: `${title} (continued)`,
+          elements: [],
+        };
         continue;
       }
       current.elements.push(element);
@@ -36,7 +49,7 @@ export const isAnswerable = (field: FormField) =>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[\d\s().-]{6,20}$/;
 
-const isEmpty = (value: unknown) =>
+export const isEmpty = (value: unknown) =>
   value === undefined ||
   value === null ||
   (typeof value === "string" && value.trim() === "") ||

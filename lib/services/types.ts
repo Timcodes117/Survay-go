@@ -43,6 +43,9 @@ export type FormUpdate = Partial<
   Pick<FormRecord, "title" | "pages" | "comments">
 >;
 
+/** How respondents move through a form. */
+export type FormStyle = "sections" | "one-at-a-time";
+
 export type FormVisibility = "only-me" | "everyone" | "contacts";
 
 export interface FormSettings {
@@ -56,6 +59,7 @@ export interface FormSettings {
   responseRetentionDays: number;
   acceptingResponses: boolean;
   notificationEmail: string;
+  formStyle: FormStyle;
 }
 
 /** What the public form page receives (never the owner's secrets). */
@@ -66,6 +70,7 @@ export interface PublicForm {
   acceptingResponses: boolean;
   thankYouMessage: string;
   successRedirectUrl: string;
+  formStyle: FormStyle;
   /** True when the owner opened the draft with `?preview=1`. */
   isPreview: boolean;
 }

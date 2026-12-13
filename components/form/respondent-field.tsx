@@ -4,7 +4,6 @@ import FormElementRenderer from "@/components/form/element-renderer";
 import { isAnswerable } from "@/lib/form/respondent";
 import { formatBytes } from "@/lib/format";
 import type { FormField } from "@/lib/types";
-import { cn } from "@/lib/utils";
 
 interface RespondentFieldProps {
   field: FormField;
@@ -32,29 +31,32 @@ export function RespondentField({
 
   return (
     <fieldset
+      id={`q-${field.id}`}
       data-field-id={field.id}
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? errorId : undefined}
-      className={cn(
-        "w-full space-y-2 rounded-lg border p-6 transition-colors",
-        error ? "border-destructive/60 bg-destructive/5" : "border-border",
-      )}
+      className="w-full min-w-0 scroll-mt-24 space-y-2.5"
     >
       <legend className="sr-only">{field.title}</legend>
-      <p className="font-bold" aria-hidden>
-        {field.title}
-        {field.required ? (
-          <span className="ml-1 text-destructive">*</span>
+      <div className="space-y-1" aria-hidden>
+        <p className="text-base font-semibold leading-snug">
+          {field.title}
+          {field.required ? (
+            <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+              · required
+            </span>
+          ) : null}
+        </p>
+        {field.description ? (
+          <p className="text-sm text-muted-foreground">{field.description}</p>
         ) : null}
-      </p>
-      {field.description ? (
-        <p className="text-xs text-muted-foreground">{field.description}</p>
-      ) : null}
+      </div>
       <FormElementRenderer
         element={field}
         value={value}
         onChange={onChange}
         disabled={disabled}
+        appearance="soft"
       />
       {selectedFile ? (
         <p className="text-xs text-muted-foreground">

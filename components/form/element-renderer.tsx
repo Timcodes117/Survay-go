@@ -25,6 +25,11 @@ interface FormElementRendererProps {
    * public form page can reuse it.
    */
   onOptionCommit?: (optionIndex: number, nextValue: string) => void;
+  /**
+   * "soft" draws filled, borderless fields and full-width choice rows, as on
+   * the public form. Defaults to the outlined look used in the editor.
+   */
+  appearance?: "outlined" | "soft";
 }
 
 const asString = (value: unknown) => (typeof value === "string" ? value : "");
@@ -35,15 +40,62 @@ function ChoiceOptions({
   disabled,
   onChange,
   onOptionCommit,
+  soft = false,
 }: {
   element: Extract<ChoiceField, { type: "radio" | "checkbox" }>;
   value: unknown;
   disabled: boolean;
   onChange: (value: unknown) => void;
   onOptionCommit?: (optionIndex: number, nextValue: string) => void;
+  soft?: boolean;
 }) {
   const isRadio = element.type === "radio";
   const selectedValues = Array.isArray(value) ? value : [];
+
+  if (soft && !onOptionCommit) {
+    return (
+      <div className="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
+        {element.options.map((option, index) => {
+          const inputId = `${element.id}-${index}`;
+          const checked = isRadio
+            ? value === option
+            : selectedValues.includes(option);
+          return (
+            <label
+              // biome-ignore lint/suspicious/noArrayIndexKey: options are plain strings and may repeat
+              key={index}
+              htmlFor={inputId}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-4 py-2.5 text-[15px] transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                checked
+                  ? "bg-foreground/10 font-medium"
+                  : "bg-muted hover:bg-foreground/[0.07]"
+              } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+            >
+              <input
+                type={isRadio ? "radio" : "checkbox"}
+                id={inputId}
+                name={isRadio ? element.id : undefined}
+                value={option}
+                checked={checked}
+                onChange={(e) => {
+                  if (isRadio) {
+                    onChange(e.target.value);
+                  } else if (e.target.checked) {
+                    onChange([...selectedValues, option]);
+                  } else {
+                    onChange(selectedValues.filter((v) => v !== option));
+                  }
+                }}
+                disabled={disabled}
+                className="size-4 accent-foreground"
+              />
+              {option}
+            </label>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">
@@ -106,7 +158,9 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
   onChange,
   disabled = false,
   onOptionCommit,
+  appearance = "outlined",
 }) => {
+  const soft = appearance === "soft";
   const handleChange = (newValue: unknown) => onChange?.(newValue);
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) =>
     handleChange(e.target.files?.[0]);
@@ -116,7 +170,9 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
     value: asString(value),
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       handleChange(e.target.value),
-    className: "placeholder:text-muted-foreground",
+    className: soft
+      ? "placeholder:text-muted-foreground min-h-11 border-transparent bg-muted shadow-none text-[15px] md:text-[15px] focus-visible:border-transparent"
+      : "placeholder:text-muted-foreground",
   };
 
   const renderElement = () => {
@@ -202,6 +258,7 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
             disabled={disabled}
             onChange={handleChange}
             onOptionCommit={onOptionCommit}
+            soft={soft}
           />
         );
       case "select": {
@@ -213,7 +270,13 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
             onValueChange={handleChange}
             disabled={disabled}
           >
-            <SelectTrigger className="placeholder:text-muted-foreground">
+            <SelectTrigger
+              className={
+                soft
+                  ? "w-full min-h-11 border-transparent bg-muted shadow-none text-[15px] data-[placeholder]:text-muted-foreground"
+                  : "placeholder:text-muted-foreground"
+              }
+            >
               <SelectValue
                 placeholder={element.placeholder || "Select an option"}
               />
@@ -235,6 +298,11 @@ const FormElementRenderer: React.FC<FormElementRendererProps> = ({
           <div className="space-y-2">
             <Input
               type="file"
+              className={
+                soft
+                  ? "h-auto min-h-14 cursor-pointer border-transparent bg-muted py-3 shadow-none file:mr-3 file:rounded-md file:bg-background file:px-3 file:py-1.5 file:shadow-sm"
+                  : undefined
+              }
               disabled={disabled}
               accept={
                 element.accept?.join(",") ||

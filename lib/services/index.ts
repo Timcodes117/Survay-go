@@ -9,6 +9,7 @@
 import { type AiService, localAiService } from "./ai";
 import { type AuthService, localAuthService } from "./auth";
 import { type FormsService, localFormsService } from "./forms";
+import { localPlannerService, type PlannerService } from "./planner";
 import { localResponsesService, type ResponsesService } from "./responses";
 import { localSettingsService, type SettingsService } from "./settings";
 
@@ -18,12 +19,14 @@ export const api: {
   responses: ResponsesService;
   settings: SettingsService;
   ai: AiService;
+  planner: PlannerService;
 } = {
   auth: localAuthService,
   forms: localFormsService,
   responses: localResponsesService,
   settings: localSettingsService,
   ai: localAiService,
+  planner: localPlannerService,
 };
 
 export * from "./types";

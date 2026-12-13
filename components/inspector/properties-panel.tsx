@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Switch } from "../ui/switch";
+import FormOverviewPanel from "./form-overview-panel";
 
 const CHOICE_TYPES = new Set(["radio", "checkbox", "select"]);
 const PLACEHOLDER_TYPES = new Set([
@@ -191,7 +192,6 @@ export default function PropertiesPanel() {
   const {
     formPages,
     selectedElementId,
-    setRightPanelTab,
     setSelectedElementId,
     updateElementById,
   } = useApp();
@@ -226,28 +226,7 @@ export default function PropertiesPanel() {
     propertiesScrollViewportRef.current?.scrollTo({ top: 0, left: 0 });
   }, [selectedElementId]);
 
-  if (!selected) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-        <div className="p-4">
-          <p className="text-sm font-semibold">No element selected</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Select an element on the canvas to edit it here.
-          </p>
-        </div>
-        <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-          AI mode
-        </p>
-        <button
-          type="button"
-          onClick={() => setRightPanelTab("ai")}
-          className="rounded-md border px-3 py-1.5 text-xs font-medium hover:bg-muted"
-        >
-          Open assistant
-        </button>
-      </div>
-    );
-  }
+  if (!selected) return <FormOverviewPanel />;
 
   const element = selected.element;
   const optionsValue =
