@@ -9,13 +9,19 @@ import {
   Square,
   X,
 } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { useApp } from "@/contexts/app";
 import { useChat } from "@/contexts/chat";
 import { useFormWorkspace } from "@/contexts/form-workspace";
 import { type PlannerMode, usePlanner } from "@/contexts/planner";
-import { speak, stopSpeaking, useSpeechInput } from "@/hooks/use-speech";
+import {
+  speak,
+  speechInputSupported,
+  stopSpeaking,
+  useSpeechInput,
+} from "@/hooks/use-speech";
 import {
   type FormPlan,
   type PlanMessage,
@@ -330,12 +336,41 @@ function TypeDock({
 
 function PlanReady({ plan }: { plan: FormPlan }) {
   const { keepTalking, startBuild } = usePlanner();
-  const { meta, rename } = useFormWorkspace();
+  const lastBuildPageIds = usePlanner((s) => s.lastBuildPageIds);
+  const { meta, rename, formId } = useFormWorkspace();
+  const router = useRouter();
+  const pathname = usePathname();
   const existing = useApp((s) =>
     s.formPages.reduce((sum, page) => sum + page.elements.length, 0),
   );
-  // A fresh form (starter heading + one question) is replaced by default.
-  const [replace, setReplace] = useState(existing <= 2);
+  // Pages from an earlier AI build that are still on the canvas.
+  const lastBuildPages = useApp(
+    (s) => s.formPages.filter((p) => lastBuildPageIds.includes(p.id)).length,
+  );
+  const otherPages = useApp(
+    (s) =>
+      s.formPages.filter(
+        (p) => !lastBuildPageIds.includes(p.id) && p.elements.length > 0,
+      ).length,
+  );
+  const rebuild = lastBuildPages > 0;
+  // A fresh form (starter heading + one question) or an earlier AI build is
+  // replaced by default.
+  const [replace, setReplace] = useState(rebuild || existing <= 2);
+
+  const begin = () => {
+    if (!meta?.title || /^untitled form$/i.test(meta.title.trim())) {
+      void rename(plan.title).catch(() => undefined);
+    }
+    // The build happens on the canvas, so show it.
+    if (!pathname.endsWith("/editor")) {
+      router.push(`/dashboard/${formId}/editor`);
+    }
+    startBuild({
+      replace:
+        !replace || existing === 0 ? "none" : rebuild ? "lastBuild" : "all",
+    });
+  };
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-8 sm:px-10">
@@ -375,15 +410,16 @@ function PlanReady({ plan }: { plan: FormPlan }) {
       </div>
       <footer className="flex flex-col items-center gap-2 border-t border-border/70 px-6 py-5">
         {existing > 0 ? (
-          <label className="mb-1 flex cursor-pointer items-center gap-2 text-sm">
+          <label className="mb-1 flex cursor-pointer items-start gap-2 text-left text-sm sm:items-center">
             <input
               type="checkbox"
               checked={replace}
               onChange={(e) => setReplace(e.target.checked)}
-              className="size-4 accent-foreground"
+              className="mt-0.5 size-4 shrink-0 accent-foreground sm:mt-0"
             />
-            Replace what&apos;s on the canvas now ({existing} element
-            {existing === 1 ? "" : "s"}). Undo brings it back.
+            {rebuild
+              ? `Replace the ${lastBuildPages} page${lastBuildPages === 1 ? "" : "s"} from the last build${otherPages > 0 ? ", keep your other pages" : ""}. Undo brings them back.`
+              : `Replace what's on the canvas now (${existing} element${existing === 1 ? "" : "s"}). Undo brings it back.`}
           </label>
         ) : null}
         <div className="flex gap-2">
@@ -396,12 +432,7 @@ function PlanReady({ plan }: { plan: FormPlan }) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!meta?.title || /^untitled form$/i.test(meta.title.trim())) {
-                void rename(plan.title).catch(() => undefined);
-              }
-              startBuild({ replace: replace && existing > 0 });
-            }}
+            onClick={begin}
             className="rounded-full bg-foreground px-5 py-2.5 text-sm font-semibold text-background hover:opacity-90"
           >
             Start building
@@ -433,6 +464,11 @@ export function PlanningWindow() {
     finishPlanning,
   } = usePlanner();
   const credits = useChat((s) => s.credits);
+
+  // Browsers without speech input (Firefox, some in-app browsers) start in Type.
+  useEffect(() => {
+    if (open && mode === "voice" && !speechInputSupported()) setMode("type");
+  }, [open, mode, setMode]);
 
   // Read new assistant replies aloud in voice mode.
   const lastAssistant = [...messages]

@@ -372,6 +372,38 @@ export function SectionsForm({
               onSubmit={onSubmit}
               noValidate
               className="space-y-8"
+              onKeyDown={(event) => {
+                // Enter in a text box moves to the next question instead of
+                // submitting the page and flagging questions not reached yet.
+                const target = event.target as HTMLElement;
+                if (
+                  event.key !== "Enter" ||
+                  target.tagName !== "INPUT" ||
+                  ["radio", "checkbox", "submit", "button", "file"].includes(
+                    (target as HTMLInputElement).type,
+                  )
+                ) {
+                  return;
+                }
+                const fields = Array.from(
+                  event.currentTarget.querySelectorAll<HTMLElement>(
+                    "[data-field-id]",
+                  ),
+                );
+                const current = target.closest("[data-field-id]");
+                const nextField =
+                  fields[fields.indexOf(current as HTMLElement) + 1];
+                const nextInput = nextField?.querySelector<HTMLElement>(
+                  "input:not([type=hidden]), textarea, button",
+                );
+                if (!nextInput) return;
+                event.preventDefault();
+                nextInput.focus();
+                nextField.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                });
+              }}
               onFocusCapture={(event) => {
                 const id = (event.target as HTMLElement)
                   .closest<HTMLElement>("[data-field-id]")

@@ -33,6 +33,8 @@ interface PlannerState {
   built: number;
   total: number;
   log: BuildLogEntry[];
+  /** Pages the last build created (or filled), so a rebuild can replace them. */
+  lastBuildPageIds: string[];
 }
 
 interface PlannerActions {
@@ -44,9 +46,11 @@ interface PlannerActions {
   finishPlanning: () => void;
   keepTalking: () => void;
   /** `replace` clears the current pages first (undo brings them back). */
-  startBuild: (options?: { replace?: boolean }) => void;
+  startBuild: (options?: { replace?: "none" | "all" | "lastBuild" }) => void;
   togglePause: () => void;
   stopBuild: () => void;
+  /** Leaves the build panel for a fresh conversation, remembering the last build. */
+  backToAssistant: () => void;
   reset: () => void;
 }
 
@@ -70,9 +74,12 @@ const INITIAL: PlannerState = {
   built: 0,
   total: 0,
   log: [],
+  lastBuildPageIds: [],
 };
 
 let buildRun = 0;
+/** Folds the running build into one undo step; set while a build runs. */
+let buildFinish: (() => void) | null = null;
 
 function toField(spec: PlanField, order: number): FormField {
   const base = createField(spec.type, order);
@@ -97,11 +104,15 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
     ...INITIAL,
 
     openWindow: (mode) =>
-      set((s) => ({
-        open: true,
-        mode: mode ?? s.mode,
-        phase: s.phase === "done" ? "planning" : s.phase,
-      })),
+      set((s) => {
+        // Never reopen over a build that is still running.
+        if (s.phase === "building") return s;
+        return {
+          open: true,
+          mode: mode ?? s.mode,
+          phase: s.phase === "done" ? "planning" : s.phase,
+        };
+      }),
 
     closeWindow: () => set({ open: false }),
 
@@ -119,36 +130,62 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
       set({ messages, thinking: true, error: null, phase: "planning" });
       try {
         const turn = await api.planner.turn({ messages, plan: get().plan });
-        set((s) => ({
-          messages: [
-            ...s.messages,
-            {
-              id: newId(),
-              role: "assistant",
-              text: turn.text,
-              samples: turn.samples,
-            },
-          ],
-          plan: turn.plan ?? s.plan,
-        }));
+        // The conversation was reset (new form, left the editor) meanwhile.
+        if (get().messages[0]?.id !== messages[0]?.id) return;
+        set((s) => {
+          let list = s.messages;
+          if (turn.pickedSampleId) {
+            const offered = [...list]
+              .reverse()
+              .find((m) => m.role === "assistant" && m.samples?.length);
+            if (offered) {
+              list = list.map((m) =>
+                m.id === offered.id
+                  ? { ...m, pickedSampleId: turn.pickedSampleId }
+                  : m,
+              );
+            }
+          }
+          const plan = turn.plan ?? s.plan;
+          return {
+            messages: [
+              ...list,
+              {
+                id: newId(),
+                role: "assistant",
+                text: turn.text,
+                samples: turn.samples,
+              },
+            ],
+            plan,
+            phase: turn.ready && plan ? "ready" : s.phase,
+          };
+        });
       } catch (error) {
         set({ error: errorMessage(error) });
       } finally {
-        set({ thinking: false });
+        if (get().messages[0]?.id === messages[0]?.id) set({ thinking: false });
       }
     },
 
     pickSample: (messageId, sample) =>
-      set((s) => ({
-        plan: JSON.parse(JSON.stringify(sample.plan)) as FormPlan,
-        messages: [
-          ...s.messages.map((m) =>
-            m.id === messageId ? { ...m, pickedSampleId: sample.id } : m,
-          ),
-          { id: newId(), role: "user", text: `Let's go with ${sample.name}.` },
-          { id: newId(), role: "assistant", text: sampleFollowUp(sample) },
-        ],
-      })),
+      set((s) => {
+        if (s.thinking) return s;
+        return {
+          plan: JSON.parse(JSON.stringify(sample.plan)) as FormPlan,
+          messages: [
+            ...s.messages.map((m) =>
+              m.id === messageId ? { ...m, pickedSampleId: sample.id } : m,
+            ),
+            {
+              id: newId(),
+              role: "user",
+              text: `Let's go with ${sample.name}.`,
+            },
+            { id: newId(), role: "assistant", text: sampleFollowUp(sample) },
+          ],
+        };
+      }),
 
     finishPlanning: () => {
       if (get().plan) set({ phase: "ready" });
@@ -156,9 +193,9 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
 
     keepTalking: () => set({ phase: "planning" }),
 
-    startBuild: ({ replace = false } = {}) => {
+    startBuild: ({ replace = "none" } = {}) => {
       const plan = get().plan;
-      if (!plan) return;
+      if (!plan || get().phase === "building") return;
       const run = ++buildRun;
       const total = planQuestionCount(plan);
       set({
@@ -172,6 +209,11 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
       const app = useApp.getState();
       app.setSelectedElementId(null);
       app.setRightPanelTab("ai");
+      // On phones the side panel would cover the canvas being built.
+      app.setMobilePanelOpen(false);
+      // The whole build becomes one undo step (see `finish`).
+      const historyBefore = app.pastFormPages;
+      const pagesBefore = app.formPages;
 
       const log = (text: string) => {
         const id = newId();
@@ -186,10 +228,37 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
         while (get().paused && run === buildRun) await sleep(200);
         return run === buildRun && get().phase === "building";
       };
+      const reveal = (elementId: string) =>
+        requestAnimationFrame(() => {
+          document
+            .querySelector(`[data-element-id="${CSS.escape(elementId)}"]`)
+            ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      const builtPageIds: string[] = [];
+      const finish = () => {
+        useApp.setState((state) =>
+          state.formPages === pagesBefore
+            ? state
+            : {
+                pastFormPages: [...historyBefore, pagesBefore].slice(-100),
+                futureFormPages: [],
+                canUndo: true,
+                canRedo: false,
+              },
+        );
+        set({ lastBuildPageIds: builtPageIds });
+      };
+      buildFinish = finish;
 
       void (async () => {
-        if (replace) {
+        if (replace === "all") {
           useApp.getState().setFormPages(() => [createPage(1)]);
+        } else if (replace === "lastBuild") {
+          const drop = new Set(get().lastBuildPageIds);
+          useApp.getState().setFormPages((pages) => {
+            const kept = pages.filter((p) => !drop.has(p.id));
+            return kept.length > 0 ? kept : [createPage(1)];
+          });
         }
         const startPages = useApp.getState().formPages;
         let reuseFirst = isBlank(startPages);
@@ -207,6 +276,7 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
             pageId = page.id;
             useApp.getState().setFormPages((pages) => [...pages, page]);
           }
+          builtPageIds.push(pageId);
           useApp.getState().setFormPages((pages) =>
             pages.map((p) =>
               p.id === pageId
@@ -226,25 +296,34 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
 
           for (const spec of pagePlan.fields) {
             if (!(await alive())) return;
-            useApp.getState().setFormPages((pages) =>
-              pages.map((p) =>
-                p.id === pageId
-                  ? {
-                      ...p,
-                      elements: [
-                        ...p.elements,
-                        toField(spec, p.elements.length + 1),
-                      ],
-                    }
-                  : p,
-              ),
-            );
-            set((s) => ({ built: s.built + 1 }));
+            // Show "Adding …" first, then drop the field in.
             log(spec.title);
             await sleep(STEP_MS);
+            if (!(await alive())) return;
+            const field = toField(
+              spec,
+              (useApp.getState().formPages.find((p) => p.id === pageId)
+                ?.elements.length ?? 0) + 1,
+            );
+            useApp
+              .getState()
+              .setFormPages((pages) =>
+                pages.map((p) =>
+                  p.id === pageId
+                    ? { ...p, elements: [...p.elements, field] }
+                    : p,
+                ),
+              );
+            reveal(field.id);
+            set((s) => ({
+              built: s.built + 1,
+              log: s.log.map((entry) => ({ ...entry, done: true })),
+            }));
           }
         }
         if (run !== buildRun) return;
+        finish();
+        buildFinish = null;
         set((s) => ({
           phase: "done",
           log: s.log.map((entry) => ({ ...entry, done: true })),
@@ -256,7 +335,10 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
 
     /** Stops building and keeps what is already on the canvas. */
     stopBuild: () => {
+      if (get().phase !== "building") return;
       buildRun += 1;
+      buildFinish?.();
+      buildFinish = null;
       set((s) => ({
         phase: "done",
         paused: false,
@@ -264,8 +346,19 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
       }));
     },
 
+    backToAssistant: () => {
+      buildRun += 1;
+      buildFinish = null;
+      set((s) => ({
+        ...INITIAL,
+        mode: s.mode,
+        lastBuildPageIds: s.lastBuildPageIds,
+      }));
+    },
+
     reset: () => {
       buildRun += 1;
+      buildFinish = null;
       set({ ...INITIAL });
     },
   }),

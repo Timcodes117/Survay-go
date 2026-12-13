@@ -20,7 +20,7 @@ export default function BuildPanel() {
     stopBuild,
     openWindow,
     send,
-    reset,
+    backToAssistant,
   } = usePlanner();
   const [change, setChange] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
@@ -100,7 +100,7 @@ export default function BuildPanel() {
         {done ? (
           <button
             type="button"
-            onClick={reset}
+            onClick={backToAssistant}
             className="w-full rounded-full bg-foreground py-2 text-sm font-semibold text-background hover:opacity-90"
           >
             Back to the assistant
