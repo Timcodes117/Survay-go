@@ -49,7 +49,7 @@ export function TestimonialsSection() {
         ))}
       </ul>
       {hasPlaceholders ? (
-        <p className="mt-10 border-t-[1.5px] border-foreground pt-4.5 text-[15px] text-muted-foreground">
+        <p className="mt-10 border-t border-border pt-4.5 text-[15px] text-muted-foreground">
           {landingTestimonialsSection.subtitle}
         </p>
       ) : null}

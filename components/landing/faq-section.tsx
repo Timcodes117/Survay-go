@@ -45,15 +45,12 @@ export function FaqSection() {
             .
           </p>
         </div>
-        <div className="flex flex-[2] flex-col border-t border-black/15 dark:border-white/15">
+        <div className="flex flex-[2] flex-col border-t border-border">
           {landingFaqSection.items.map((item, i) => {
             const isOpen = open === i;
             const panelId = `${baseId}-panel-${i}`;
             return (
-              <div
-                key={item.question}
-                className="border-b border-black/15 dark:border-white/15"
-              >
+              <div key={item.question} className="border-b border-border">
                 <h3>
                   <button
                     type="button"
@@ -65,7 +62,7 @@ export function FaqSection() {
                     {item.question}
                     <span
                       aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full border-[1.5px] border-foreground"
+                      className="grid size-8 shrink-0 place-items-center rounded-full border border-border-strong bg-card"
                     >
                       {isOpen ? (
                         <Minus className="size-4" />

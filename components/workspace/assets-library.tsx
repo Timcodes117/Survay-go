@@ -609,7 +609,7 @@ export function AssetsLibrary({
           type="button"
           onClick={() => inputRef.current?.click()}
           className={cn(
-            "flex w-full flex-col items-center gap-3 rounded-xl border border-dashed p-12 text-center transition-colors hover:bg-muted/40",
+            "flex w-full flex-col items-center gap-3 rounded-[28px] bg-muted p-12 text-center transition-colors hover:bg-surface-2",
             dragging && "bg-primary/5",
           )}
         >

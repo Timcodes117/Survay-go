@@ -5,7 +5,6 @@ import {
   Download,
   Eye,
   FileJson,
-  Inbox,
   Loader2,
   Search,
   Sparkles,
@@ -14,6 +13,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis } from "recharts";
 import { ErrorState } from "@/components/dashboard/forms-list";
+import { Illustration } from "@/components/illustration";
 import { Button } from "@/components/ui/button";
 import {
   type ChartConfig,
@@ -521,10 +521,12 @@ export default function ResponsesPage() {
           </div>
 
           {responses && responses.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-              <Inbox className="size-8 text-muted-foreground/60" />
+            <div className="flex flex-col items-center gap-4 rounded-[28px] bg-muted px-6 py-12 text-center">
+              <div className="overflow-hidden rounded-xl">
+                <Illustration name="step-share" className="w-[280px]" />
+              </div>
               <div className="space-y-1">
-                <p className="font-medium">No responses yet</p>
+                <p className="text-lg font-semibold">No responses yet</p>
                 <p className="text-sm text-muted-foreground">
                   {meta?.status === "published"
                     ? "Share your form's public link to start collecting answers."
@@ -534,7 +536,7 @@ export default function ResponsesPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="rounded-full"
+                className="rounded-full bg-card"
                 onClick={seed}
                 disabled={seeding || fields.length === 0}
               >

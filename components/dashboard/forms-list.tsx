@@ -3,8 +3,10 @@
 import {
   AlertCircle,
   BarChart3,
+  ChevronDown,
   Copy,
   FileText,
+  LayoutTemplate,
   Link2,
   Loader2,
   MoreHorizontal,
@@ -17,11 +19,19 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  type FormEvent,
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+import { Illustration } from "@/components/illustration";
 import {
   GoogleFormsGlyph,
   GoogleImportDialog,
 } from "@/components/import/google-import-dialog";
+import { BottomSheet, BottomSheetOption } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,6 +50,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { timeAgo } from "@/lib/format";
 import { api, errorMessage, type FormSummary } from "@/lib/services";
 import type { FormTemplate } from "@/lib/services/forms";
@@ -65,75 +76,159 @@ export function useFormsList() {
   return { forms, error, refresh, setForms };
 }
 
-export function NewFormButton({ size }: { size?: "default" | "lg" }) {
+type NewFormChoice = "blank" | "plan" | "sample" | "import";
+
+const NEW_FORM_OPTIONS: {
+  id: NewFormChoice;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    id: "blank",
+    label: "Blank form",
+    hint: "Start with a title and one question",
+  },
+  {
+    id: "plan",
+    label: "Plan with AI",
+    hint: "Talk or type, it builds the pages",
+  },
+  {
+    id: "sample",
+    label: "Sample survey",
+    hint: "Multi-page example with every field type",
+  },
+  {
+    id: "import",
+    label: "Import from Google Forms",
+    hint: "Review the questions before adding",
+  },
+];
+
+function NewFormIcon({ id }: { id: NewFormChoice }) {
+  if (id === "plan") return <Sparkles className="text-primary-text" />;
+  if (id === "sample") return <LayoutTemplate />;
+  if (id === "import")
+    return <GoogleFormsGlyph className="size-5 rounded-md" />;
+  return <FileText />;
+}
+
+/**
+ * "New form" button. Desktop opens a menu; phones open a bottom sheet with
+ * the same four choices.
+ */
+export function NewFormButton({
+  size,
+  className,
+}: {
+  size?: "default" | "lg";
+  className?: string;
+}) {
   const router = useRouter();
+  const isPhone = useIsMobile();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
-  const create = async (template: FormTemplate) => {
+  const choose = async (choice: NewFormChoice) => {
+    setSheetOpen(false);
+    if (choice === "import") {
+      setImporting(true);
+      return;
+    }
     setCreating(true);
     setError(null);
     try {
+      const template: FormTemplate = choice === "sample" ? "sample" : "blank";
       const form = await api.forms.create({
         template,
         title: template === "sample" ? "Sample survey" : undefined,
       });
-      router.push(`/dashboard/${form.id}/editor`);
+      router.push(
+        `/dashboard/${form.id}/editor${choice === "plan" ? "?plan=1" : ""}`,
+      );
     } catch (err) {
       setError(errorMessage(err));
       setCreating(false);
     }
   };
 
+  const trigger = (
+    <Button
+      size={size}
+      className={cn("rounded-full", className)}
+      disabled={creating}
+      onClick={isPhone ? () => setSheetOpen(true) : undefined}
+    >
+      {creating ? <Loader2 className="animate-spin" /> : <Plus size={16} />}
+      New form
+      {isPhone ? null : <ChevronDown className="size-3.5 opacity-80" />}
+    </Button>
+  );
+
   return (
     <div className="flex flex-col items-end gap-1">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size={size}
-            className="rounded-full !text-white"
-            disabled={creating}
+      {isPhone ? (
+        <>
+          {trigger}
+          <BottomSheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
+            title="New form"
           >
-            {creating ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <Plus size={16} />
-            )}
-            New form
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuItem onSelect={() => create("blank")}>
-            <FileText />
-            <div>
-              <p>Blank form</p>
-              <p className="text-xs text-muted-foreground">
-                Start with a title and one question
-              </p>
+            <div className="flex flex-col gap-0.5">
+              {NEW_FORM_OPTIONS.map((option) => (
+                <BottomSheetOption
+                  key={option.id}
+                  icon={<NewFormIcon id={option.id} />}
+                  label={option.label}
+                  hint={option.hint}
+                  disabled={creating}
+                  trailing={
+                    option.id === "import" ? (
+                      <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn">
+                        Beta
+                      </span>
+                    ) : null
+                  }
+                  onSelect={() => void choose(option.id)}
+                />
+              ))}
             </div>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => create("sample")}>
-            <Sparkles />
-            <div>
-              <p>Sample survey</p>
-              <p className="text-xs text-muted-foreground">
-                Multi-page example with every field type
-              </p>
-            </div>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setImporting(true)}>
-            <GoogleFormsGlyph className="size-5 rounded-md" />
-            <div>
-              <p>Import from Google Forms</p>
-              <p className="text-xs text-muted-foreground">
-                Copy the questions from a form you already have
-              </p>
-            </div>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          </BottomSheet>
+        </>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-72 p-1.5">
+            {NEW_FORM_OPTIONS.map((option) => (
+              <Fragment key={option.id}>
+                {option.id === "import" ? <DropdownMenuSeparator /> : null}
+                <DropdownMenuItem
+                  className="gap-3 rounded-lg py-2"
+                  onSelect={() => void choose(option.id)}
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted">
+                    <NewFormIcon id={option.id} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">{option.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {option.hint}
+                    </p>
+                  </div>
+                  {option.id === "import" ? (
+                    <span className="rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-medium text-warn">
+                      Beta
+                    </span>
+                  ) : null}
+                </DropdownMenuItem>
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
       <GoogleImportDialog
         open={importing}
@@ -146,6 +241,62 @@ export function NewFormButton({ size }: { size?: "default" | "lg" }) {
           },
         }}
       />
+    </div>
+  );
+}
+
+/** Empty dashboard: hi-fi "Make your first form" panel. */
+function FirstFormEmptyState() {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"plan" | "blank" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = async (choice: "plan" | "blank") => {
+    setBusy(choice);
+    setError(null);
+    try {
+      const form = await api.forms.create({ template: "blank" });
+      router.push(
+        `/dashboard/${form.id}/editor${choice === "plan" ? "?plan=1" : ""}`,
+      );
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center rounded-[28px] bg-muted px-6 py-14 text-center sm:px-8 sm:py-16">
+      <Illustration
+        name="empty-first-form"
+        className="w-[240px] sm:w-[280px]"
+      />
+      <h2 className="mt-6 text-[22px] font-semibold tracking-tight">
+        Make your first form
+      </h2>
+      <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted-foreground">
+        Describe it to the AI planner, start from a sample, or bring a form you
+        already have in Google Forms.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+        <Button disabled={!!busy} onClick={() => void start("plan")}>
+          {busy === "plan" ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <Sparkles />
+          )}
+          Plan with AI
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!!busy}
+          onClick={() => void start("blank")}
+        >
+          {busy === "blank" ? <Loader2 className="animate-spin" /> : null}
+          Start blank
+        </Button>
+      </div>
+      {error ? <p className="mt-3 text-xs text-destructive">{error}</p> : null}
     </div>
   );
 }
@@ -442,21 +593,7 @@ export function FormsList({ limit }: { limit?: number }) {
   if (error) return <ErrorState message={error} onRetry={refresh} />;
   if (!forms) return <FormsGridSkeleton />;
 
-  if (forms.length === 0) {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed p-14 text-center">
-        <FileText className="size-10 text-muted-foreground/50" />
-        <div className="space-y-1">
-          <p className="text-lg font-medium">No forms yet</p>
-          <p className="text-sm text-muted-foreground">
-            Create your first form, start from the sample survey, or import one
-            from Google Forms.
-          </p>
-        </div>
-        <NewFormButton />
-      </div>
-    );
-  }
+  if (forms.length === 0) return <FirstFormEmptyState />;
 
   const needle = query.trim().toLowerCase();
   const visible = forms
