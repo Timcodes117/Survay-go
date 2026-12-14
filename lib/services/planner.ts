@@ -43,6 +43,10 @@ export interface PlanTurn {
   text: string;
   samples?: PlanSample[];
   plan?: FormPlan;
+  /** The offered sample the reply started from, when the user chose in words. */
+  pickedSampleId?: string;
+  /** The user is happy with the plan: show it ready to build. */
+  ready?: boolean;
 }
 
 export interface PlannerService {
@@ -463,38 +467,146 @@ const describe = (plan: FormPlan) => {
 
 const ADDABLE: Array<[RegExp, AddableFieldType, string]> = [
   [/e-?mail/, "email", "Email"],
-  [/phone/, "phone", "Phone"],
-  [/date|birthday/, "date", "Date"],
-  [/rating|rate|score/, "radio", "Rating"],
+  [/phone|mobile number/, "phone", "Phone"],
+  [/birthday|date of birth/, "date", "Date of birth"],
+  [/\bdate\b/, "date", "Date"],
+  [/rating|rate|score/, "radio", "Overall rating"],
   [/photo|image|picture/, "image", "Photo"],
-  [/file|upload|cv|resume|attachment/, "file", "File upload"],
+  [/file|upload|\bcv\b|resume|attachment/, "file", "File upload"],
   [/address|location/, "address", "Address"],
-  [/website|url|link/, "url", "Website"],
-  [/comment|feedback|message|anything else/, "textarea", "Comments"],
-  [/name/, "text", "Name"],
+  [/website|\burl\b|link/, "url", "Website"],
+  [/comment|feedback|message|anything else/, "textarea", "Any comments?"],
+  [/\bname\b/, "text", "Full name"],
 ];
+
+const STOP_WORDS = new Set([
+  "about",
+  "your",
+  "what",
+  "which",
+  "when",
+  "would",
+  "could",
+  "that",
+  "this",
+  "with",
+  "from",
+  "they",
+  "there",
+  "their",
+  "have",
+  "question",
+  "questions",
+  "field",
+  "please",
+  "remove",
+  "delete",
+  "drop",
+]);
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 4 && !STOP_WORDS.has(w));
+
+const allFields = (plan: FormPlan) => plan.pages.flatMap((p) => p.fields);
+
+const capitalize = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Short answers to "required or optional?" and "rating, comment or both?". */
+const isShortAnswer = (prompt: string) => prompt.split(/\s+/).length <= 5;
+
+function setContactRequired(plan: FormPlan, required: boolean) {
+  const contact = plan.pages.find((p) => /contact/i.test(p.title));
+  if (!contact) return "This plan doesn't ask for contact details.";
+  for (const field of contact.fields) {
+    // Phone stays optional unless asked for by name.
+    field.required = required && field.type !== "phone";
+  }
+  contact.description = required
+    ? "So we can get back to you."
+    : "Optional. Leave these blank to stay anonymous.";
+  return required
+    ? "Done. Name and email are required now."
+    : "Done. Contact details are optional now.";
+}
+
+function addRatingOrComment(
+  plan: FormPlan,
+  want: { rating: boolean; comment: boolean },
+) {
+  const last = plan.pages[plan.pages.length - 1];
+  const notes: string[] = [];
+  if (want.rating && !allFields(plan).some((x) => /rating/i.test(x.title))) {
+    last.fields.push(
+      f("radio", "Overall rating", {
+        required: true,
+        options: ["1", "2", "3", "4", "5"],
+      }),
+    );
+    notes.push("a 1 to 5 rating");
+  }
+  if (want.comment && !last.fields.some((x) => x.type === "textarea")) {
+    last.fields.push(f("textarea", "Any comments?"));
+    notes.push("a comment box");
+  }
+  if (notes.length === 0) return `${last.title} already has that.`;
+  return `Added ${notes.join(" and ")} to ${last.title}.`;
+}
 
 /** Applies simple spoken or typed changes to the agreed plan. */
 function revisePlan(plan: FormPlan, prompt: string): string | null {
   const last = plan.pages[plan.pages.length - 1];
-  const contact = plan.pages.find((p) => /contact/i.test(p.title));
+  const mentionsContact = /contact|name|email|phone|details/.test(prompt);
 
-  if (/optional/.test(prompt) && /contact|name|email|phone/.test(prompt)) {
-    if (!contact) return null;
-    for (const field of contact.fields) field.required = false;
-    contact.description = "Optional. Leave these blank to stay anonymous.";
-    return "Done. Contact details are optional now.";
+  if (
+    /\b(remove|drop|delete|take out|get rid of|don't need|do not need)\b/.test(
+      prompt,
+    )
+  ) {
+    const wanted = new Set(words(prompt));
+    let best: { page: PlanPage; index: number; score: number } | null = null;
+    for (const page of plan.pages) {
+      page.fields.forEach((field, index) => {
+        const score = words(field.title).filter((w) => wanted.has(w)).length;
+        if (score > 0 && (!best || score > best.score)) {
+          best = { page, index, score };
+        }
+      });
+    }
+    if (!best) return "I couldn't find that question. Which one should go?";
+    const { page, index } = best as { page: PlanPage; index: number };
+    const [removed] = page.fields.splice(index, 1);
+    if (page.fields.length === 0 && plan.pages.length > 1) {
+      plan.pages.splice(plan.pages.indexOf(page), 1);
+      return `Removed **${removed.title}**, and the empty ${page.title} page with it.`;
+    }
+    return `Removed **${removed.title}**.`;
   }
-  const scale = prompt.match(/(?:one|1)\s*(?:to|-)\s*(five|5|ten|10)/);
+
+  if (
+    /\b(optional|anonymous)\b/.test(prompt) &&
+    (mentionsContact || isShortAnswer(prompt))
+  ) {
+    return setContactRequired(plan, false);
+  }
+  if (
+    /\b(required|mandatory|must)\b/.test(prompt) &&
+    (mentionsContact || isShortAnswer(prompt))
+  ) {
+    return setContactRequired(plan, true);
+  }
+
+  const scale = prompt.match(/(?:one|1)\s*(?:to|-|–)\s*(five|5|ten|10)/);
   if (scale) {
     const max = /ten|10/.test(scale[1]) ? 10 : 5;
     const options = Array.from({ length: max }, (_, i) => String(i + 1));
-    let rating = plan.pages
-      .flatMap((p) => p.fields)
-      .find((x) => /rating/i.test(x.title));
+    let rating = allFields(plan).find((x) => /rating/i.test(x.title));
     if (!rating) {
       rating = f("radio", "Overall rating", { required: true });
-      last.fields.unshift(rating);
+      last.fields.push(rating);
     }
     rating.type = "radio";
     rating.options = options;
@@ -509,53 +621,127 @@ function revisePlan(plan: FormPlan, prompt: string): string | null {
     }
     return note;
   }
-  if (/\b(add|include|also|ask)\b/.test(prompt)) {
+
+  if (isShortAnswer(prompt) && /\b(both|rating|comments?)\b/.test(prompt)) {
+    const both = /\bboth\b/.test(prompt);
+    return addRatingOrComment(plan, {
+      rating: both || /rating/.test(prompt),
+      comment: both || /comment/.test(prompt),
+    });
+  }
+
+  if (/\b(add|include|also|ask|need|want)\b/.test(prompt)) {
     const hit = ADDABLE.find(([re]) => re.test(prompt));
     if (hit) {
       const [, type, title] = hit;
+      const existing = allFields(plan).find(
+        (x) => x.type === type && (type !== "radio" || /rating/i.test(x.title)),
+      );
+      if (existing && type !== "textarea") {
+        return `The form already asks for **${existing.title}**.`;
+      }
       const field = f(type, title);
       if (type === "radio") field.options = ["1", "2", "3", "4", "5"];
       last.fields.push(field);
       return `Added **${title}** to ${last.title}.`;
     }
-  }
-  if (/\b(remove|drop|delete|no)\b/.test(prompt)) {
-    for (const page of plan.pages) {
-      const index = page.fields.findIndex((x) =>
-        prompt.includes(x.title.toLowerCase().split(/[ ,]/)[0]),
-      );
-      if (index >= 0) {
-        const [removed] = page.fields.splice(index, 1);
-        return `Removed **${removed.title}**.`;
-      }
+    // "add a question about parking" -> a short-answer question on parking.
+    const topic = prompt.match(
+      /\b(?:about|on|for|asking(?: about)?|regarding)\s+(?:the\s+|their\s+|a\s+)?([a-z0-9' -]{3,40})/,
+    );
+    if (topic) {
+      const title = capitalize(topic[1].trim().replace(/[?.!]+$/, ""));
+      last.fields.push(f("text", title));
+      return `Added a question about **${title.toLowerCase()}** to ${last.title}.`;
     }
   }
   return null;
 }
+
+const DONE_INTENT =
+  /^(no|nope|nah|that'?s (it|all|fine|good)|looks (good|great|right)|all good|perfect|done|ready|go ahead|ship it|let'?s build|build( it)?|yes,? build)\b|\bbuild it\b|\bstart building\b|\bthat'?s everything\b/;
+
+// Ordinals first, so "the second one" isn't read as "one".
+const SAMPLE_PICKS: Array<[RegExp, number]> = [
+  [/\b(second|2nd|middle|standard)\b|^(two|2)$/, 1],
+  [/\b(third|3rd|last|detailed|full|longest|biggest)\b|^(three|3)$/, 2],
+  [/\b(first|1st|quick|short|simple|poll|rsvp|smallest)\b|^(one|1)$/, 0],
+];
+
+function pickSample(samples: PlanSample[], prompt: string) {
+  const byName = samples.find((s) => prompt.includes(s.name.toLowerCase()));
+  if (byName) return byName;
+  for (const [re, index] of SAMPLE_PICKS) {
+    if (re.test(prompt) && samples[index]) return samples[index];
+  }
+  return null;
+}
+
+const offerSamples = (prompt: string): PlanTurn => {
+  const topic = TOPICS.find((t) => t.match.test(prompt)) ?? GENERIC;
+  const optionalContact = /optional|anonymous/.test(prompt);
+  return {
+    text: "Here are three ways to start. Which feels closest? Pick one, or tell me what to change.",
+    samples: topic.samples({ optionalContact }),
+  };
+};
 
 /** Local mock. Replace with an HTTP client for the Gemini Worker. */
 export const localPlannerService: PlannerService = {
   async turn({ messages, plan }) {
     await delay(500);
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
-    const prompt = lastUser?.text.toLowerCase() ?? "";
+    const prompt = lastUser?.text.toLowerCase().trim() ?? "";
 
     if (!plan) {
-      const topic = TOPICS.find((t) => t.match.test(prompt)) ?? GENERIC;
-      const optionalContact = /optional|anonymous/.test(prompt);
-      const samples = topic.samples({ optionalContact });
+      // Samples were offered but the user answered in words instead of
+      // tapping a card: pick the closest one rather than asking again.
+      const offered = [...messages]
+        .reverse()
+        .find((m) => m.role === "assistant" && m.samples?.length);
+      if (!offered?.samples) return offerSamples(prompt);
+
+      const newTopic = TOPICS.find((t) => t.match.test(prompt));
+      const offeredNames = offered.samples.map((s) => s.name).join("|");
+      const picked = pickSample(offered.samples, prompt);
+      if (
+        !picked &&
+        newTopic &&
+        newTopic
+          .samples({ optionalContact: false })
+          .map((s) => s.name)
+          .join("|") !== offeredNames
+      ) {
+        return offerSamples(prompt);
+      }
+
+      const sample = picked ?? offered.samples[1] ?? offered.samples[0];
+      const next = clonePlan(sample.plan);
+      const note = revisePlan(next, prompt);
       return {
-        text: "Here are three ways to start. Which feels closest? Pick one, or tell me what to change.",
-        samples,
+        text: picked
+          ? `${sampleFollowUp(sample)}${note ? ` ${note}` : ""}`
+          : `I started from **${sample.name}**.${note ? ` ${note}` : ""} The plan is ${describe(next)}. Tell me what to change, or press Done planning.`,
+        plan: next,
+        pickedSampleId: sample.id,
       };
     }
 
     const next = clonePlan(plan);
     const note = revisePlan(next, prompt);
     if (note) {
+      const changed = JSON.stringify(next) !== JSON.stringify(plan);
       return {
-        text: `${note} The plan is ${describe(next)}. Anything else, or shall I build it?`,
-        plan: next,
+        text: changed
+          ? `${note} The plan is ${describe(next)}. Anything else, or shall I build it?`
+          : note,
+        plan: changed ? next : undefined,
+      };
+    }
+    if (DONE_INTENT.test(prompt)) {
+      return {
+        text: "Great, here's the plan. Press **Start building** when you're ready.",
+        ready: true,
       };
     }
     const hasRating = next.pages.some((p) =>
@@ -563,7 +749,7 @@ export const localPlannerService: PlannerService = {
     );
     return {
       text: hasRating
-        ? "Got it. You can ask me to add or remove questions, make contact details optional, or change the rating scale. When it looks right, press Done planning."
+        ? "I didn't catch a change there. You can ask me to add or remove questions, make contact details optional, or change the rating scale. Say **build it** when it looks right."
         : "Got it. Should the last page ask for a rating, a comment, or both?",
     };
   },

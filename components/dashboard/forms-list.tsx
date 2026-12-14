@@ -75,7 +75,10 @@ export function NewFormButton({ size }: { size?: "default" | "lg" }) {
     setCreating(true);
     setError(null);
     try {
-      const form = await api.forms.create({ template });
+      const form = await api.forms.create({
+        template,
+        title: template === "sample" ? "Sample survey" : undefined,
+      });
       router.push(`/dashboard/${form.id}/editor`);
     } catch (err) {
       setError(errorMessage(err));

@@ -1,28 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SiteShell } from "@/components/site/site-shell";
 import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
-        <Link href="/" className="rounded-md">
-          <Image
-            src="/logo.svg"
-            alt="Survay Go"
-            width={110}
-            height={28}
-            className="h-7 w-auto dark:invert"
-          />
-        </Link>
-        <Link
-          href="/auth/login"
-          className="text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          Log in
-        </Link>
-      </header>
-      <main className="flex flex-1 flex-col items-center px-6 pb-10 pt-[8vh] text-center">
+    <SiteShell>
+      <div className="flex flex-col items-center px-6 pb-16 pt-[6vh] text-center">
         <p className="!font-[TurretRoad] text-7xl leading-none sm:text-8xl">
           404
         </p>
@@ -49,7 +33,7 @@ export default function NotFound() {
           priority
           className="mt-10 h-auto w-full max-w-[640px] dark:invert"
         />
-      </main>
-    </div>
+      </div>
+    </SiteShell>
   );
 }

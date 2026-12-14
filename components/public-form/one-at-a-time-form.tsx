@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import {
   type FormStep,
   isAnswerable,
+  isEmpty,
   validateAnswer,
 } from "@/lib/form/respondent";
 import { formatBytes } from "@/lib/format";
@@ -120,6 +121,62 @@ function LetterChoices({
         );
       })}
     </fieldset>
+  );
+}
+
+/**
+ * Quiet question map on the left edge of wide screens: one dash per
+ * question, the current one long and dark, answered ones darker. Earlier
+ * questions can be revisited by clicking their dash.
+ */
+function QuestionRail({
+  screens,
+  index,
+  values,
+  onJump,
+}: {
+  screens: Screen[];
+  index: number;
+  values: Record<string, unknown>;
+  onJump: (index: number) => void;
+}) {
+  return (
+    <nav
+      aria-label="Questions"
+      className="fixed top-1/2 left-6 z-10 hidden -translate-y-1/2 xl:block"
+    >
+      <ol className="flex flex-col gap-2.5">
+        {screens.map((s, i) => {
+          if (s.number === null) return null;
+          const current = i === index;
+          const answered = !isEmpty(values[s.field.id]);
+          return (
+            <li key={s.field.id}>
+              <button
+                type="button"
+                onClick={() => onJump(i)}
+                disabled={i > index}
+                aria-current={current ? "step" : undefined}
+                aria-label={`Question ${s.number}: ${s.field.title}${answered ? " (answered)" : ""}`}
+                title={s.field.title}
+                className="group flex h-3 items-center disabled:cursor-default"
+              >
+                <span
+                  className={cn(
+                    "block h-[3px] rounded-full transition-all duration-300",
+                    current
+                      ? "w-8 bg-foreground"
+                      : answered
+                        ? "w-4 bg-foreground/45 group-hover:bg-foreground/70"
+                        : "w-4 bg-foreground/15",
+                  )}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
@@ -296,6 +353,17 @@ export function OneAtATimeForm({
         ) : null}
       </header>
 
+      {!submitted && total > 1 ? (
+        <QuestionRail
+          screens={screens}
+          index={index}
+          values={values}
+          onJump={(i) => {
+            setError(null);
+            setIndex(i);
+          }}
+        />
+      ) : null}
       <main
         ref={mainRef}
         className="flex flex-1 items-center justify-center px-5 py-10 sm:px-12"
