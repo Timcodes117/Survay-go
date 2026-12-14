@@ -32,7 +32,7 @@ export function PublicFormFooter({ className }: { className?: string }) {
         className,
       )}
     >
-      Powered by{" "}
+      Made with{" "}
       <Link href="/" className="!font-[TurretRoad] text-foreground">
         Survay Go
       </Link>
