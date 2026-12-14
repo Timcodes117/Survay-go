@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowLeft, RotateCw } from "lucide-react";
+import { AlertCircle, ArrowLeft, RotateCw, X } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type React from "react";
@@ -23,25 +23,86 @@ import {
 } from "@/contexts/form-workspace";
 import { usePlanner } from "@/contexts/planner";
 import { useUndoShortcuts } from "@/hooks/use-undo-shortcuts";
+import { cn } from "@/lib/utils";
 
+const SMALL_SCREEN = "(max-width: 1023px)";
+
+/**
+ * Properties / AI side panel. A fixed column on large screens; on phones and
+ * tablets a slide-over opened from the header (or by selecting an element).
+ */
 function RightRail() {
   const rightPanelTab = useApp((s) => s.rightPanelTab);
+  const selectedElementId = useApp((s) => s.selectedElementId);
+  const open = useApp((s) => s.mobilePanelOpen);
+  const setOpen = useApp((s) => s.setMobilePanelOpen);
   const building = usePlanner(
     (s) => s.phase === "building" || s.phase === "done",
   );
 
+  useEffect(() => {
+    if (
+      selectedElementId &&
+      rightPanelTab === "properties" &&
+      window.matchMedia(SMALL_SCREEN).matches
+    ) {
+      setOpen(true);
+    }
+  }, [selectedElementId, rightPanelTab, setOpen]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, setOpen]);
+
   return (
-    <div className="flex min-h-0 w-[350px] min-w-[350px] border-l overflow-hidden">
-      <div className="min-h-0 h-full w-full overflow-hidden">
-        {rightPanelTab === "properties" ? (
-          <PropertiesPanel />
-        ) : building ? (
-          <BuildPanel />
-        ) : (
-          <ChatPanel />
+    <>
+      {open ? (
+        <button
+          type="button"
+          aria-label="Close side panel"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-30 bg-black/30 lg:hidden"
+        />
+      ) : null}
+      <div
+        className={cn(
+          "flex min-h-0 flex-col overflow-hidden border-l bg-background",
+          "max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[min(380px,100vw)] max-lg:shadow-2xl max-lg:transition-[transform,visibility] max-lg:duration-200",
+          open
+            ? "max-lg:translate-x-0"
+            : "max-lg:invisible max-lg:translate-x-full",
+          "lg:w-[350px] lg:min-w-[350px]",
         )}
+      >
+        <div className="flex items-center justify-between border-b px-3 py-1.5 lg:hidden">
+          <p className="text-xs font-medium text-muted-foreground">
+            {rightPanelTab === "properties" ? "Properties" : "AI assistant"}
+          </p>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close side panel"
+            className="flex size-8 items-center justify-center rounded-full hover:bg-muted"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <div className="min-h-0 h-full w-full overflow-hidden">
+          {rightPanelTab === "properties" ? (
+            <PropertiesPanel />
+          ) : building ? (
+            <BuildPanel />
+          ) : (
+            <ChatPanel />
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -81,6 +142,8 @@ function FormShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void hydrateChat(formId);
     resetPlanner();
+    // Leaving the form stops any build so it can't write into the next one.
+    return () => resetPlanner();
   }, [formId, hydrateChat, resetPlanner]);
 
   return (
@@ -95,7 +158,7 @@ function FormShell({ children }: { children: React.ReactNode }) {
         ) : (
           <div className="flex min-h-0 flex-1 flex-row w-full !p-0 overflow-hidden">
             <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto pt-0">
-              <div className="relative flex min-w-0 flex-1 flex-col w-full overflow-hidden">
+              <div className="relative isolate flex min-w-0 flex-1 flex-col w-full overflow-hidden">
                 <Tabs />
                 {children}
               </div>

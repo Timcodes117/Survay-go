@@ -31,6 +31,9 @@ const getCtor = (): RecognitionCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
+/** Whether this browser can turn speech into text. */
+export const speechInputSupported = () => Boolean(getCtor());
+
 /**
  * Push-to-talk speech input using the browser's SpeechRecognition.
  * `onFinal` gets the whole utterance when the user stops talking.

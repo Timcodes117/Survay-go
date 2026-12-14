@@ -278,7 +278,7 @@ export default function EditorPage() {
                     <div
                       key={page.id}
                       data-page-id={page.id}
-                      className="relative mx-auto mb-10 w-[595px] max-w-[595px] min-h-[842px] scroll-mt-20 space-y-6 overflow-visible border-[0.5px] bg-background p-8 shadow-2xl"
+                      className="relative mx-auto mb-10 w-[595px] max-w-[595px] max-md:max-w-[calc(100vw-1.5rem)] min-h-[842px] scroll-mt-20 space-y-6 overflow-visible border-[0.5px] bg-background p-5 shadow-2xl sm:p-8"
                     >
                       <div className="px-3 py-1 bg-gray-400/20 absolute -top-8 left-0 rounded-md w-fit text-xs text-muted-foreground flex flex-row items-center gap-1">
                         <File className="size-3" />
@@ -335,7 +335,7 @@ export default function EditorPage() {
 
       <FloatingToolBar />
 
-      <div className="absolute top-5 right-10 w-fit !h-[35px] rounded-2xl shadow-md border-[0.5px] backdrop-blur-lg bg-white/10">
+      <div className="absolute top-14 right-3 w-fit !h-[35px] sm:top-5 sm:right-10 rounded-2xl shadow-md border-[0.5px] backdrop-blur-lg bg-white/10">
         <div className="flex items-center justify-between w-full h-full">
           <button
             type="button"

@@ -42,6 +42,9 @@ const FormWorkspaceContext = createContext<FormWorkspaceValue | null>(null);
 
 const AUTOSAVE_DELAY_MS = 800;
 
+/** Window event fired after a form's title changes. */
+export const FORMS_CHANGED_EVENT = "survay:forms-changed";
+
 const toMeta = (form: FormRecord): FormMeta => ({
   id: form.id,
   title: form.title,
@@ -164,6 +167,8 @@ export function FormWorkspaceProvider({
     async (title: string) => {
       const form = await api.forms.update(formId, { title });
       setMeta(toMeta(form));
+      // Lets lists elsewhere on screen (the sidebar's recent forms) refresh.
+      window.dispatchEvent(new Event(FORMS_CHANGED_EVENT));
     },
     [formId],
   );

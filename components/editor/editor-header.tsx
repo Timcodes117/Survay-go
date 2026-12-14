@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Eye,
   Loader2,
+  PanelRight,
   Redo2,
   Rocket,
   Undo2,
@@ -36,6 +37,7 @@ import {
 import { useApp } from "@/contexts/app";
 import { useChat } from "@/contexts/chat";
 import { type SaveState, useFormWorkspace } from "@/contexts/form-workspace";
+import { usePlanner } from "@/contexts/planner";
 import { errorMessage } from "@/lib/services";
 
 function EditableTitle() {
@@ -81,7 +83,7 @@ function EditableTitle() {
         setDraft(title);
         setEditing(true);
       }}
-      className="max-w-[260px] truncate rounded-md px-1 text-sm font-medium hover:bg-muted"
+      className="max-w-[140px] truncate rounded-md px-1 text-sm font-medium hover:bg-muted sm:max-w-[260px]"
     >
       {title}
     </button>
@@ -233,6 +235,28 @@ function PublishMenu() {
   );
 }
 
+/** Opens the properties / AI panel, which is a slide-over below lg. */
+function SidePanelToggle() {
+  const open = useApp((s) => s.mobilePanelOpen);
+  const setOpen = useApp((s) => s.setMobilePanelOpen);
+  const building = usePlanner((s) => s.phase === "building");
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="relative rounded-full lg:hidden"
+      onClick={() => setOpen(!open)}
+      aria-label={open ? "Close side panel" : "Open AI and properties panel"}
+      aria-expanded={open}
+    >
+      <PanelRight size={16} />
+      {building ? (
+        <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-primary" />
+      ) : null}
+    </Button>
+  );
+}
+
 export function EditorHeader() {
   const undo = useApp((s) => s.undo);
   const redo = useApp((s) => s.redo);
@@ -242,20 +266,20 @@ export function EditorHeader() {
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
-      <div className="flex min-w-0 items-center gap-2 px-4">
+      <div className="flex min-w-0 items-center gap-2 pl-3 sm:px-4">
         <SidebarTrigger className="-ml-1" />
-        <div className="h-4 w-px bg-sidebar-border" />
+        <div className="h-4 w-px shrink-0 bg-sidebar-border" />
         <h1 className="text-lg font-semibold flex min-w-0 items-center gap-3">
-          <Link href="/dashboard" className="hover:underline">
+          <Link href="/dashboard" className="hidden hover:underline md:inline">
             Dashboard
           </Link>{" "}
-          <span>/</span> <EditableTitle />
+          <span className="hidden md:inline">/</span> <EditableTitle />
         </h1>
         <SaveIndicator />
       </div>
 
-      <div className="flex items-center gap-2 px-4">
-        <div className="flex items-center gap-2 px-4">
+      <div className="flex shrink-0 items-center gap-1 pr-3 sm:gap-2 sm:px-4">
+        <div className="hidden items-center gap-2 px-4 md:flex">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -287,16 +311,19 @@ export function EditorHeader() {
             </TooltipContent>
           </Tooltip>
         </div>
-        <div className="h-4 w-px bg-sidebar-border" />
+        <div className="hidden h-4 w-px bg-sidebar-border md:block" />
 
-        <div className="flex items-center gap-2 px-4">
+        <div className="hidden items-center gap-2 px-4 xl:flex">
           <IconCoins size={20} />
           <p className="text-sm">AI Credits: {credits ?? "–"}</p>
         </div>
         <PublishMenu />
-        <div className="h-4 w-px bg-sidebar-border" />
+        <SidePanelToggle />
+        <div className="hidden h-4 w-px bg-sidebar-border sm:block" />
 
-        <ThemeToggleButtons />
+        <div className="hidden sm:block">
+          <ThemeToggleButtons />
+        </div>
       </div>
     </header>
   );

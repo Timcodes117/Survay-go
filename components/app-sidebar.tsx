@@ -24,6 +24,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/auth";
+import { FORMS_CHANGED_EVENT } from "@/contexts/form-workspace";
 import { api, type FormSummary } from "@/lib/services";
 import { ScrollArea } from "./ui/scroll-area";
 
@@ -45,12 +46,16 @@ function useRecentForms(currentId: string | undefined) {
   React.useEffect(() => {
     let cancelled = false;
     void currentId;
-    api.forms
-      .list()
-      .then((list) => !cancelled && setForms(list.slice(0, 5)))
-      .catch(() => undefined);
+    const load = () =>
+      api.forms
+        .list()
+        .then((list) => !cancelled && setForms(list.slice(0, 5)))
+        .catch(() => undefined);
+    void load();
+    window.addEventListener(FORMS_CHANGED_EVENT, load);
     return () => {
       cancelled = true;
+      window.removeEventListener(FORMS_CHANGED_EVENT, load);
     };
   }, [currentId]);
   return forms;
