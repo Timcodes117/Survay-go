@@ -13,7 +13,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApp } from "@/contexts/app";
 import { useFormBuilderActions } from "@/hooks/use-form-builder-actions";
-import { ElementPickerMenu } from "../form/element-picker-menu";
+import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  ElementPickerGrid,
+  ElementPickerMenu,
+} from "../form/element-picker-menu";
+import { BottomSheet } from "../ui/bottom-sheet";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -44,6 +49,11 @@ const FloatingToolBar = () => {
     setCommentPlacementActive,
   } = useApp();
   const { addElementToCurrentPage } = useFormBuilderActions();
+  const isPhone = useIsMobile();
+  const [addOpen, setAddOpen] = useState(false);
+  const currentPageId = useApp((s) => s.currentPageId);
+  const currentPageName =
+    formPages.find((page) => page.id === currentPageId)?.alias ?? "this page";
   const [activePanel, setActivePanel] = useState<"search" | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
@@ -240,33 +250,45 @@ const FloatingToolBar = () => {
             <TooltipContent side="top">Hand / Grab (H)</TooltipContent>
           </Tooltip>
 
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    size={"icon"}
-                    variant={"ghost"}
-                    className="h-[40px] w-[48px] sm:w-[60px]"
-                    aria-label="Add element"
-                  >
-                    <IconCirclePlus2 className="!size-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent side="top">Add element</TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent
-              side="top"
-              align="center"
-              className="min-w-[340px] w-[340px] p-2"
+          {isPhone ? (
+            <Button
+              size={"icon"}
+              variant={"ghost"}
+              className="h-[40px] w-[48px]"
+              aria-label="Add element"
+              onClick={() => setAddOpen(true)}
             >
-              <ElementPickerMenu
-                listClassName="h-[300px]"
-                onPick={addElementToCurrentPage}
-              />
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <IconCirclePlus2 className="!size-5" />
+            </Button>
+          ) : (
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      size={"icon"}
+                      variant={"ghost"}
+                      className="h-[40px] w-[48px] sm:w-[60px]"
+                      aria-label="Add element"
+                    >
+                      <IconCirclePlus2 className="!size-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent side="top">Add element</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent
+                side="top"
+                align="center"
+                className="min-w-[340px] w-[340px] p-2"
+              >
+                <ElementPickerMenu
+                  listClassName="h-[300px]"
+                  onPick={addElementToCurrentPage}
+                />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
 
           <Tooltip>
             <TooltipTrigger asChild>
@@ -452,6 +474,20 @@ const FloatingToolBar = () => {
           </ScrollArea>
         </div>
       </SheetContent>
+      {isPhone ? (
+        <BottomSheet
+          open={addOpen}
+          onOpenChange={setAddOpen}
+          title={`Add to ${currentPageName}`}
+        >
+          <ElementPickerGrid
+            onPick={(type) => {
+              addElementToCurrentPage(type);
+              setAddOpen(false);
+            }}
+          />
+        </BottomSheet>
+      ) : null}
     </Sheet>
   );
 };

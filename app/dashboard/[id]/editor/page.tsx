@@ -3,6 +3,7 @@
 import { AlertCircle, File, Fullscreen, ZoomIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import { BuildProgressCard } from "@/components/chat/build-progress-card";
 import EditableElementContainer from "@/components/editable/container";
 import FloatingToolBar from "@/components/tools/toolbar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -333,6 +334,7 @@ export default function EditorPage() {
         </div>
       </div>
 
+      <BuildProgressCard />
       <FloatingToolBar />
 
       <div className="absolute top-14 right-3 w-fit !h-[35px] sm:top-5 sm:right-10 rounded-2xl shadow-md border-[0.5px] backdrop-blur-lg bg-white/10">

@@ -47,11 +47,6 @@ export const landingSite = {
 export const landingNavItems = {
   mega: {
     label: "Product",
-    /** Shown full-height on the right inside the mega panel */
-    panelImage: {
-      src: "/download.jpg",
-      alt: "Tall preview of the Survay Go form builder dashboard and canvas",
-    },
     columns: [
       {
         heading: "Product",
@@ -102,9 +97,14 @@ export const landingNavItems = {
 } as const;
 
 export const landingHero = {
+  badge: {
+    tag: "New",
+    label: "Import your Google Forms, now in beta",
+    href: "/#highlights",
+  },
   headline: "Build surveys your team actually wants to fill out.",
   subhead:
-    "Design, publish, and iterate on dynamic forms with a visual builder and AI assistance—without bouncing between tools.",
+    "Design, publish, and iterate on dynamic forms with a visual builder and AI assistance, without bouncing between tools.",
   primaryCta: { label: "Start building", href: "/dashboard/new" },
   secondaryCta: { label: "See how it works", href: "/#how-it-works" },
 } as const;
@@ -220,7 +220,7 @@ export const landingHighlights = {
       title: "AI drafts the wording",
       description:
         "Get suggested labels, help text and choices for any field, then edit them on the canvas.",
-      link: { label: "Try the planner", href: "/dashboard/new" },
+      link: { label: "Try the planner", href: "/dashboard/new?plan=1" },
     },
     googleImport: {
       title: "Bring your Google Forms",
@@ -269,7 +269,7 @@ export const landingBuildModes = {
       "Answers a few quick questions",
       "Builds pages live beside the canvas",
     ],
-    cta: { label: "Plan with AI", href: "/dashboard/new" },
+    cta: { label: "Plan with AI", href: "/dashboard/new?plan=1" },
   },
   canvas: {
     title: "Build on the canvas",

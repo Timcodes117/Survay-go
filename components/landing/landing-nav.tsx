@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
 
+import { Illustration } from "@/components/illustration";
+import { SiteMenu } from "@/components/landing/site-menu";
 import { ThemeToggleButtons } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,8 +58,6 @@ function ProductMegaMenu({ compact }: { compact?: boolean }) {
     clearCloseTimer();
     setOpen(true);
   };
-
-  const { panelImage } = landingNavItems.mega;
 
   return (
     <Popover open={open} onOpenChange={setOpen} modal={false}>
@@ -129,13 +129,9 @@ function ProductMegaMenu({ compact }: { compact?: boolean }) {
           </div>
 
           <div className="relative hidden w-[min(30%,14rem)] max-w-[15rem] shrink-0 self-stretch overflow-hidden rounded-l-2xl sm:block">
-            <Image
-              src={panelImage.src}
-              alt={panelImage.alt}
-              fill
-              sizes="(max-width: 640px) 0px, 240px"
-              className="object-cover object-left"
-              priority={false}
+            <Illustration
+              name="showcase-one-at-a-time"
+              className="absolute inset-0 h-full w-auto max-w-none object-cover object-left"
             />
           </div>
         </div>
@@ -153,7 +149,7 @@ export function LandingNav({ logoSrc, className }: LandingNavProps) {
         className,
       )}
     >
-      <div className="mx-auto flex h-24 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl md:h-24 items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
@@ -205,69 +201,25 @@ export function LandingNav({ logoSrc, className }: LandingNavProps) {
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             <ThemeToggleButtons />
           </div>
           {signedIn ? null : (
-            <Button variant="ghost" asChild className="hidden sm:inline-flex">
+            <Button variant="ghost" asChild className="hidden md:inline-flex">
               <Link href="/auth/login">Log in</Link>
             </Button>
           )}
           <Button
             asChild
-            className="rounded-full bg-foreground px-4 text-background hover:bg-foreground/90 sm:px-5"
+            className="hidden rounded-full bg-foreground px-4 text-background hover:bg-foreground/90 sm:px-5 md:inline-flex"
           >
             <Link href={signedIn ? "/dashboard" : "/auth/signup"}>
               {signedIn ? "Dashboard" : "Get started"}
             </Link>
           </Button>
+          <SiteMenu logoSrc={logoSrc} signedIn={signedIn} />
         </div>
       </div>
-
-      <nav aria-label="Primary mobile" className="md:hidden">
-        <ul className="mx-auto flex max-w-6xl snap-x snap-mandatory items-center gap-1 overflow-x-auto px-4 py-2 sm:px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <li className="shrink-0 snap-start">
-            <Link
-              href={landingNavItems.about.href}
-              className={cn(navLinkClass, "block whitespace-nowrap px-3 py-2")}
-            >
-              {landingNavItems.about.label}
-            </Link>
-          </li>
-          <li className="shrink-0 snap-start">
-            <ProductMegaMenu compact />
-          </li>
-          <li className="shrink-0 snap-start">
-            <Link
-              href={landingNavItems.pricing.href}
-              className={cn(navLinkClass, "block whitespace-nowrap px-3 py-2")}
-            >
-              {landingNavItems.pricing.label}
-            </Link>
-          </li>
-          <li className="shrink-0 snap-start">
-            <Link
-              href={landingNavItems.contact.href}
-              className={cn(navLinkClass, "block whitespace-nowrap px-3 py-2")}
-            >
-              {landingNavItems.contact.label}
-            </Link>
-          </li>
-          {signedIn ? null : (
-            <li className="shrink-0 snap-start sm:hidden">
-              <Link
-                href="/auth/login"
-                className={cn(
-                  navLinkClass,
-                  "block whitespace-nowrap px-3 py-2",
-                )}
-              >
-                Log in
-              </Link>
-            </li>
-          )}
-        </ul>
-      </nav>
     </header>
   );
 }

@@ -33,6 +33,8 @@ interface PlannerState {
   built: number;
   total: number;
   log: BuildLogEntry[];
+  /** Where the running build is, for the compact phone progress card. */
+  buildStep: { page: number; pageTitle: string; field: string | null } | null;
   /** Pages the last build created (or filled), so a rebuild can replace them. */
   lastBuildPageIds: string[];
 }
@@ -74,6 +76,7 @@ const INITIAL: PlannerState = {
   built: 0,
   total: 0,
   log: [],
+  buildStep: null,
   lastBuildPageIds: [],
 };
 
@@ -205,6 +208,7 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
         built: 0,
         total,
         log: [],
+        buildStep: null,
       });
       const app = useApp.getState();
       app.setSelectedElementId(null);
@@ -292,12 +296,24 @@ export const usePlanner = create<PlannerState & PlannerActions>()(
           );
           useApp.getState().focusFormPageInEditor(pageId);
           log(`Page ${order} · ${pagePlan.title}`);
+          set({
+            buildStep: {
+              page: plan.pages.indexOf(pagePlan) + 1,
+              pageTitle: pagePlan.title,
+              field: null,
+            },
+          });
           await sleep(STEP_MS);
 
           for (const spec of pagePlan.fields) {
             if (!(await alive())) return;
             // Show "Adding …" first, then drop the field in.
             log(spec.title);
+            set((st) =>
+              st.buildStep
+                ? { buildStep: { ...st.buildStep, field: spec.title } }
+                : st,
+            );
             await sleep(STEP_MS);
             if (!(await alive())) return;
             const field = toField(

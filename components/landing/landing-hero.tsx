@@ -1,10 +1,10 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
-import Image from "next/image";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+import { Illustration } from "@/components/illustration";
 import { Button } from "@/components/ui/button";
 import { landingHero } from "@/lib/content/landing";
 import { cn } from "@/lib/utils";
@@ -26,6 +26,22 @@ export function LandingHero({ className }: LandingHeroProps) {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-7"
+          >
+            <Link
+              href={landingHero.badge.href}
+              className="inline-flex h-8 items-center gap-2 rounded-full bg-muted pr-3.5 pl-1.5 text-[13px] transition-colors hover:bg-accent"
+            >
+              <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-text">
+                {landingHero.badge.tag}
+              </span>
+              {landingHero.badge.label}
+            </Link>
+          </motion.div>
           <motion.h1
             id="hero-heading"
             initial={reduceMotion ? false : { opacity: 0, y: 16 }}
@@ -86,53 +102,16 @@ export function LandingHero({ className }: LandingHeroProps) {
           initial={reduceMotion ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mt-16 rounded-[28px] bg-[#f2f2f2] w-full p-4  sm:p-6 lg:p-12 pb-0! dark:bg-zinc-800/75"
+          className="relative mt-16 w-full"
           id="product"
         >
-          <div className="relative mx-auto max-w-5xl">
-            <div
-              className="pointer-events-none absolute top-1/4 -left-4 z-10 hidden w-56 items-start gap-2.5 rounded-2xl border border-black/10 bg-white p-3 text-xs shadow-lg md:flex lg:-left-8 dark:border-white/10 dark:bg-zinc-900"
-              aria-hidden
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-[#f2f2f2] dark:bg-zinc-800">
-                <Sparkles className="size-4" />
-              </span>
-              <span>
-                <b>AI planner</b>
-                <br />
-                <span className="text-muted-foreground">
-                  Added 3 questions to “About you”
-                </span>
-              </span>
-            </div>
-            <div
-              className="pointer-events-none absolute -right-4 bottom-1/4 z-10 hidden w-52 items-center gap-2.5 rounded-2xl border border-black/10 bg-white p-3 text-xs shadow-lg md:flex lg:-right-6 dark:border-white/10 dark:bg-zinc-900"
-              aria-hidden
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-foreground font-bold text-background">
-                12
-              </span>
-              <span>
-                <b>New responses</b>
-                <br />
-                <span className="text-muted-foreground">
-                  Workshop feedback · today
-                </span>
-              </span>
-            </div>
-
-            <div className="overflow-hidden rounded-2xl rounded-b-none! border border-black/6 bg-white shadow-md dark:border-white/10 dark:bg-zinc-950">
-              <Image
-                src="/dash3.png"
-                alt="Dashboard preview showing the visual form editor canvas with fields and toolbar"
-                width={1440}
-                height={1000}
-                className="h-auto w-full object-cover object-top"
-                sizes="(max-width: 1024px) 100vw, 1024px"
-                priority
-              />
-            </div>
-          </div>
+          <Illustration
+            name="hero-editor"
+            alt="The Survay Go editor: a page outline, a form page with a selected question, and the AI assistant building page 2 of 3"
+            className="w-full"
+            sizes="(max-width: 1200px) 100vw, 1136px"
+            priority
+          />
         </motion.div>
       </div>
     </section>

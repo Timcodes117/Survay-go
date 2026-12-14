@@ -142,6 +142,13 @@ function FormShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void hydrateChat(formId);
     resetPlanner();
+    // "Plan with AI" from the dashboard lands here with ?plan=1.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("plan") === "1") {
+      url.searchParams.delete("plan");
+      window.history.replaceState(window.history.state, "", url);
+      usePlanner.getState().openWindow("type");
+    }
     // Leaving the form stops any build so it can't write into the next one.
     return () => resetPlanner();
   }, [formId, hydrateChat, resetPlanner]);

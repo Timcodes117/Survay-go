@@ -1,7 +1,7 @@
 "use client";
 
-import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Illustration } from "@/components/illustration";
 import { Button } from "@/components/ui/button";
 import type { PublicForm } from "@/lib/services";
 import { REDIRECT_SECONDS } from "./submit";
@@ -33,10 +33,13 @@ export function ThankYouMessage({
     <output
       className={`flex flex-col gap-5 ${centered ? "items-center text-center" : "items-start"}`}
     >
-      <span className="flex size-16 items-center justify-center rounded-full bg-foreground text-background">
-        <Check className="size-8" strokeWidth={2.5} />
-      </span>
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+      {/* The art is 210px wide with the tick in its left 120px; nudge it so
+          the tick, not the whole note, sits on the centre line. */}
+      <Illustration
+        name="thank-you"
+        className={`w-[210px] ${centered ? "translate-x-[45px]" : ""}`}
+      />
+      <h1 className="text-3xl font-semibold tracking-tight sm:text-[40px]">
         {form.isPreview ? "Preview submitted" : "Response submitted"}
       </h1>
       <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
