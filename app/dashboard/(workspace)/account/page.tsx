@@ -3,12 +3,92 @@
 import { Check, Loader2, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
+import { GoogleFormsGlyph } from "@/components/import/google-import-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth";
 import { api, errorMessage } from "@/lib/services";
+import type { GoogleConnection } from "@/lib/services/imports";
+
+function ConnectedAccounts() {
+  const [connection, setConnection] = useState<
+    GoogleConnection | null | undefined
+  >(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.imports
+      .getGoogleConnection()
+      .then(setConnection, () => setConnection(null));
+  }, []);
+
+  const run = async (action: () => Promise<GoogleConnection | null>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setConnection(await action());
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border bg-card p-6">
+      <h2 className="text-lg font-semibold">Connected accounts</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Used to import forms you already have. Survay Go only reads the forms
+        you pick.
+      </p>
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-lg bg-muted/50 p-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <GoogleFormsGlyph className="size-10" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Google Forms</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {connection === undefined
+                ? "Checking…"
+                : connection
+                  ? `Connected as ${connection.email}`
+                  : "Not connected"}
+            </p>
+          </div>
+        </div>
+        {connection === undefined ? null : connection ? (
+          <Button
+            variant="outline"
+            className="rounded-full"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await api.imports.disconnectGoogle();
+                return null;
+              })
+            }
+          >
+            {busy ? <Loader2 className="animate-spin" /> : null}
+            Disconnect
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            className="rounded-full"
+            disabled={busy}
+            onClick={() => run(() => api.imports.connectGoogle())}
+          >
+            {busy ? <Loader2 className="animate-spin" /> : null}
+            Connect
+          </Button>
+        )}
+      </div>
+      {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+    </div>
+  );
+}
 
 export default function AccountPage() {
   const { user, updateProfile, signOut } = useAuth();
@@ -113,6 +193,8 @@ export default function AccountPage() {
             uses one credit.
           </p>
         </div>
+
+        <ConnectedAccounts />
 
         <div className="flex items-center justify-between rounded-xl border bg-card p-6">
           <div>

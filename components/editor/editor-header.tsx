@@ -9,6 +9,7 @@ import {
   Copy,
   ExternalLink,
   Eye,
+  FileDown,
   Loader2,
   PanelRight,
   Redo2,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { GoogleImportDialog } from "@/components/import/google-import-dialog";
 import { ThemeToggleButtons } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -235,6 +237,56 @@ function PublishMenu() {
   );
 }
 
+function ImportButton() {
+  const [open, setOpen] = useState(false);
+  const pageCount = useApp((s) => s.formPages.length);
+  const setFormPages = useApp((s) => s.setFormPages);
+  const focusPage = useApp((s) => s.focusFormPageInEditor);
+  const undo = useApp((s) => s.undo);
+
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            className="rounded-full min-h-4"
+            onClick={() => setOpen(true)}
+            aria-label="Import from Google Forms"
+          >
+            <FileDown size={14} />
+            <span className="hidden 2xl:inline">Import</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Import from Google Forms</TooltipContent>
+      </Tooltip>
+      <GoogleImportDialog
+        open={open}
+        onOpenChange={setOpen}
+        target={{
+          mode: "into-form",
+          pageCount,
+          onImport: (pages, how) => {
+            setFormPages((prev) =>
+              how === "replace"
+                ? pages
+                : [
+                    ...prev,
+                    ...pages.map((page, i) => ({
+                      ...page,
+                      order: prev.length + i + 1,
+                    })),
+                  ],
+            );
+            if (pages[0]) focusPage(pages[0].id);
+          },
+          onUndo: undo,
+        }}
+      />
+    </>
+  );
+}
+
 /** Opens the properties / AI panel, which is a slide-over below lg. */
 function SidePanelToggle() {
   const open = useApp((s) => s.mobilePanelOpen);
@@ -310,6 +362,7 @@ export function EditorHeader() {
               Redo (Ctrl/Cmd + Shift + Z)
             </TooltipContent>
           </Tooltip>
+          <ImportButton />
         </div>
         <div className="hidden h-4 w-px bg-sidebar-border md:block" />
 
