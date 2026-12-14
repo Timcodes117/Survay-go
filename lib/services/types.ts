@@ -139,3 +139,38 @@ export class ServiceError extends Error {
     this.name = "ServiceError";
   }
 }
+
+export type AssetKind = "image" | "video" | "document" | "other";
+
+/**
+ * A reusable file in the workspace library. Locally, small images keep a
+ * data URL so they can be previewed and used in forms; everything else is
+ * metadata until R2 uploads exist (then `url` is the R2 public URL).
+ */
+export interface Asset {
+  id: string;
+  ownerId: string;
+  name: string;
+  kind: AssetKind;
+  mimeType: string;
+  size: number;
+  /** Usable URL (data URL locally, R2 URL later). Null when not stored. */
+  url: string | null;
+  createdAt: number;
+}
+
+export type PersonRole = "owner" | "editor" | "viewer" | "contact";
+
+export type PersonStatus = "active" | "invited";
+
+/** A collaborator or contact in the workspace. */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+  role: PersonRole;
+  status: PersonStatus;
+  /** True for the signed-in user (the workspace owner). */
+  isYou: boolean;
+  addedAt: number;
+}

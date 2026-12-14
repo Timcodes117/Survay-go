@@ -7,8 +7,10 @@
  * token) and swap them in here.
  */
 import { type AiService, localAiService } from "./ai";
+import { type AssetsService, localAssetsService } from "./assets";
 import { type AuthService, localAuthService } from "./auth";
 import { type FormsService, localFormsService } from "./forms";
+import { localPeopleService, type PeopleService } from "./people";
 import { localPlannerService, type PlannerService } from "./planner";
 import { localResponsesService, type ResponsesService } from "./responses";
 import { localSettingsService, type SettingsService } from "./settings";
@@ -20,6 +22,8 @@ export const api: {
   settings: SettingsService;
   ai: AiService;
   planner: PlannerService;
+  assets: AssetsService;
+  people: PeopleService;
 } = {
   auth: localAuthService,
   forms: localFormsService,
@@ -27,6 +31,8 @@ export const api: {
   settings: localSettingsService,
   ai: localAiService,
   planner: localPlannerService,
+  assets: localAssetsService,
+  people: localPeopleService,
 };
 
 export * from "./types";

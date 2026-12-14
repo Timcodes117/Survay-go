@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -263,6 +264,8 @@ export function EditorHeader() {
   const canUndo = useApp((s) => s.canUndo);
   const canRedo = useApp((s) => s.canRedo);
   const credits = useChat((s) => s.credits);
+  const { loadState } = useFormWorkspace();
+  const ready = loadState === "ready";
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
@@ -273,53 +276,68 @@ export function EditorHeader() {
           <Link href="/dashboard" className="hidden hover:underline md:inline">
             Dashboard
           </Link>{" "}
-          <span className="hidden md:inline">/</span> <EditableTitle />
+          <span className="hidden md:inline">/</span>{" "}
+          {ready ? (
+            <EditableTitle />
+          ) : loadState === "loading" ? (
+            <Skeleton className="h-5 w-32" />
+          ) : (
+            <span className="text-sm font-medium text-muted-foreground">
+              Form unavailable
+            </span>
+          )}
         </h1>
-        <SaveIndicator />
+        {ready ? <SaveIndicator /> : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1 pr-3 sm:gap-2 sm:px-4">
-        <div className="hidden items-center gap-2 px-4 md:flex">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={"ghost"}
-                className="rounded-full min-h-4"
-                onClick={undo}
-                disabled={!canUndo}
-                aria-label="Undo"
-              >
-                <Undo2 size={14} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Undo (Ctrl/Cmd + Z)</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={"ghost"}
-                className="rounded-full min-h-4"
-                onClick={redo}
-                disabled={!canRedo}
-                aria-label="Redo"
-              >
-                <Redo2 size={14} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              Redo (Ctrl/Cmd + Shift + Z)
-            </TooltipContent>
-          </Tooltip>
-        </div>
-        <div className="hidden h-4 w-px bg-sidebar-border md:block" />
+        {ready ? (
+          <>
+            <div className="hidden items-center gap-2 px-4 md:flex">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={"ghost"}
+                    className="rounded-full min-h-4"
+                    onClick={undo}
+                    disabled={!canUndo}
+                    aria-label="Undo"
+                  >
+                    <Undo2 size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Undo (Ctrl/Cmd + Z)
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={"ghost"}
+                    className="rounded-full min-h-4"
+                    onClick={redo}
+                    disabled={!canRedo}
+                    aria-label="Redo"
+                  >
+                    <Redo2 size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Redo (Ctrl/Cmd + Shift + Z)
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <div className="hidden h-4 w-px bg-sidebar-border md:block" />
 
-        <div className="hidden items-center gap-2 px-4 xl:flex">
-          <IconCoins size={20} />
-          <p className="text-sm">AI Credits: {credits ?? "–"}</p>
-        </div>
-        <PublishMenu />
-        <SidePanelToggle />
-        <div className="hidden h-4 w-px bg-sidebar-border sm:block" />
+            <div className="hidden items-center gap-2 px-4 xl:flex">
+              <IconCoins size={20} />
+              <p className="text-sm">AI Credits: {credits ?? "–"}</p>
+            </div>
+            <PublishMenu />
+            <SidePanelToggle />
+            <div className="hidden h-4 w-px bg-sidebar-border sm:block" />
+          </>
+        ) : null}
 
         <div className="hidden sm:block">
           <ThemeToggleButtons />

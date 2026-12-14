@@ -1,24 +1,23 @@
+"use client";
+
 import { Users2 } from "lucide-react";
+import { PeopleManager } from "@/components/workspace/people-manager";
 
 export default function PeoplePage() {
   return (
-    <div className="flex-1 p-6">
-      <div className="mx-auto w-full max-w-5xl space-y-6">
+    <div className="flex-1 p-4 sm:p-6">
+      <div className="mx-auto w-full max-w-4xl space-y-6">
         <div className="flex items-center gap-3">
           <Users2 className="size-6 text-muted-foreground" />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">People</h1>
             <p className="text-sm text-muted-foreground">
-              Manage collaborators, roles, and access to your workspace.
+              Collaborators who build forms with you, and contacts who can open
+              forms shared with Contacts.
             </p>
           </div>
         </div>
-
-        <div className="rounded-xl border bg-card p-6">
-          <p className="text-sm text-muted-foreground">
-            This page is ready for your team and permissions management UI.
-          </p>
-        </div>
+        <PeopleManager />
       </div>
     </div>
   );

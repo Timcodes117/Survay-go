@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { AssetPickerButton } from "../workspace/asset-picker-dialog";
 import FormOverviewPanel from "./form-overview-panel";
 
 const CHOICE_TYPES = new Set(["radio", "checkbox", "select"]);
@@ -815,6 +816,17 @@ export default function PropertiesPanel() {
                 }
               />
             </CompactField>
+            {element.type === "media" ? (
+              <AssetPickerButton
+                kind={element.mediaType === "video" ? "video" : "image"}
+                onPick={(asset) =>
+                  updateSelected((current) => ({
+                    ...current,
+                    url: asset.url ?? "",
+                  }))
+                }
+              />
+            ) : null}
           </FieldBlock>
         ) : null}
         {URL_TYPES.has(element.type) ? (

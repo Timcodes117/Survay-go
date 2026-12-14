@@ -10,6 +10,7 @@ import {
   Trash2,
   Webhook,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorState } from "@/components/dashboard/forms-list";
@@ -175,8 +176,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="w-full max-w-[900px] mx-auto p-6 min-h-full flex flex-1">
-      <ScrollArea className="h-full w-full pr-2">
+    <div className="w-full max-w-[900px] mx-auto p-4 sm:p-6 min-h-full flex flex-1">
+      <ScrollArea
+        className="h-full w-full pr-2"
+        // Radix sizes its content as a table, which lets wide children push
+        // the page past a phone screen. Block layout keeps it to the width.
+        viewportClassName="[&>div]:!block"
+      >
         <div className="w-full max-w-[760px] mx-auto space-y-5 pb-6">
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-semibold tracking-tight">Settings</h2>
@@ -204,9 +210,9 @@ export default function SettingsPage() {
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full justify-between px-0 hover:bg-transparent"
+                className="h-auto w-full justify-between gap-3 whitespace-normal px-0 hover:bg-transparent"
               >
-                <div className="space-y-1 text-left">
+                <div className="min-w-0 space-y-1 text-left">
                   <div className="flex items-center gap-2">
                     <Webhook size={16} />
                     <h3 className="text-base font-medium">Outgoing Webhooks</h3>
@@ -225,7 +231,10 @@ export default function SettingsPage() {
                     an HTTP POST request.
                   </p>
                 </div>
-                <ChevronDown size={16} className="text-muted-foreground" />
+                <ChevronDown
+                  size={16}
+                  className="shrink-0 text-muted-foreground"
+                />
               </Button>
             </CollapsibleTrigger>
 
@@ -345,6 +354,21 @@ export default function SettingsPage() {
                     <SelectItem value="contacts">Contacts</SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-xs text-muted-foreground">
+                  {draft.visibility === "only-me"
+                    ? "Only you can open the form while signed in."
+                    : draft.visibility === "everyone"
+                      ? "Anyone with the link can respond."
+                      : "Only people in your contacts can respond. "}
+                  {draft.visibility === "contacts" ? (
+                    <Link
+                      href="/dashboard/people"
+                      className="underline underline-offset-2"
+                    >
+                      Manage contacts
+                    </Link>
+                  ) : null}
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="redirect-url">Success Redirect URL</Label>

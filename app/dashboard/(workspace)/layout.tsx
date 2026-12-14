@@ -64,6 +64,37 @@ function UserMenu() {
   );
 }
 
+function WorkspaceNav({
+  pathname,
+  className,
+}: {
+  pathname: string;
+  className?: string;
+}) {
+  return (
+    <nav
+      aria-label="Workspace"
+      className={cn("items-center gap-1 flex", className)}
+    >
+      {NAV.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={pathname === item.href ? "page" : undefined}
+          className={cn(
+            "shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+            pathname === item.href
+              ? "bg-muted font-semibold text-foreground"
+              : "text-muted-foreground",
+          )}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** Shell for the workspace pages (forms list, recents, account…). */
 export default function WorkspaceLayout({
   children,
@@ -73,33 +104,24 @@ export default function WorkspaceLayout({
   const pathname = usePathname();
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between gap-4 border-b bg-background/80 px-6 backdrop-blur">
-        <div className="flex items-center gap-6">
-          <Link href="/dashboard" className="text-2xl !font-[TurretRoad]">
-            Survay Go
-          </Link>
-          <nav className="hidden items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted",
-                  pathname === item.href
-                    ? "bg-secondary/80 text-primary"
-                    : "text-muted-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+      <header className="sticky top-0 z-40 shrink-0 border-b bg-background/80 backdrop-blur">
+        <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+          <div className="flex items-center gap-6">
+            <Link href="/dashboard" className="text-2xl !font-[TurretRoad]">
+              Survay Go
+            </Link>
+            <WorkspaceNav pathname={pathname} className="hidden md:flex" />
+          </div>
+          <div className="flex items-center gap-3">
+            <ThemeToggleButtons />
+            <div className="h-4 w-px bg-border" />
+            <UserMenu />
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggleButtons />
-          <div className="h-4 w-px bg-border" />
-          <UserMenu />
-        </div>
+        <WorkspaceNav
+          pathname={pathname}
+          className="-mt-1 overflow-x-auto px-3 pb-2 md:hidden"
+        />
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
     </div>

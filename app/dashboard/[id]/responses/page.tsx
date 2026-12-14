@@ -250,15 +250,15 @@ function NotificationSettings({ formId }: { formId: string }) {
         <Button
           type="button"
           variant="ghost"
-          className="w-full justify-between px-0 hover:bg-transparent"
+          className="h-auto w-full justify-between gap-3 whitespace-normal px-0 hover:bg-transparent"
         >
-          <div className="space-y-1 text-left">
+          <div className="min-w-0 space-y-1 text-left">
             <h3 className="text-base font-medium">Response Notifications</h3>
             <p className="text-sm text-muted-foreground">
               Send internal alerts whenever a new response is submitted.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <span className="text-xs rounded-full border px-2 py-1 text-muted-foreground">
               {enabled ? "Enabled" : "Disabled"}
             </span>
@@ -401,8 +401,13 @@ export default function ResponsesPage() {
   };
 
   return (
-    <div className="w-full max-w-[900px] mx-auto p-6 min-h-full flex flex-1">
-      <ScrollArea className="h-full w-full pr-2">
+    <div className="w-full max-w-[900px] mx-auto p-4 sm:p-6 min-h-full flex flex-1">
+      <ScrollArea
+        className="h-full w-full pr-2"
+        // Radix sizes its content as a table, which lets wide children push
+        // the page past a phone screen. Block layout keeps it to the width.
+        viewportClassName="[&>div]:!block"
+      >
         <div className="w-full max-w-[760px] mx-auto space-y-6 pb-6">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1">

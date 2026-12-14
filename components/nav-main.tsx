@@ -382,7 +382,10 @@ function SortableElementItem({
 export function NavMain({
   items,
   onItemSelect,
+  showPages = true,
 }: {
+  /** False while the form is loading or failed to load. */
+  showPages?: boolean;
   items: {
     title: string;
     url: string;
@@ -514,7 +517,7 @@ export function NavMain({
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
-        {sortedPages.length > 0 && (
+        {showPages && sortedPages.length > 0 && (
           <>
             <div className="sticky top-0 z-10 flex min-w-0 items-center justify-between pr-2 bg-background">
               <SidebarGroupLabel>Pages</SidebarGroupLabel>
@@ -523,6 +526,8 @@ export function NavMain({
                 size={"icon"}
                 className="shrink-0"
                 onClick={addPage}
+                aria-label="Add page"
+                title="Add page"
               >
                 <Plus size={16} />
               </Button>
