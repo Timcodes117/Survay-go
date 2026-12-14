@@ -18,6 +18,10 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  GoogleFormsGlyph,
+  GoogleImportDialog,
+} from "@/components/import/google-import-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -65,6 +69,7 @@ export function NewFormButton({ size }: { size?: "default" | "lg" }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
 
   const create = async (template: FormTemplate) => {
     setCreating(true);
@@ -117,9 +122,30 @@ export function NewFormButton({ size }: { size?: "default" | "lg" }) {
               </p>
             </div>
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setImporting(true)}>
+            <GoogleFormsGlyph className="size-5 rounded-md" />
+            <div>
+              <p>Import from Google Forms</p>
+              <p className="text-xs text-muted-foreground">
+                Copy the questions from a form you already have
+              </p>
+            </div>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      <GoogleImportDialog
+        open={importing}
+        onOpenChange={setImporting}
+        target={{
+          mode: "new",
+          onCreate: async ({ title, pages }) => {
+            const form = await api.forms.create({ title, pages });
+            router.push(`/dashboard/${form.id}/editor`);
+          },
+        }}
+      />
     </div>
   );
 }
@@ -423,8 +449,8 @@ export function FormsList({ limit }: { limit?: number }) {
         <div className="space-y-1">
           <p className="text-lg font-medium">No forms yet</p>
           <p className="text-sm text-muted-foreground">
-            Create your first form, or start from the sample survey to look
-            around.
+            Create your first form, start from the sample survey, or import one
+            from Google Forms.
           </p>
         </div>
         <NewFormButton />
