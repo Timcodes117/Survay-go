@@ -111,7 +111,7 @@ function StepSidebar({
                 className={cn(
                   "flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-left text-[15px] transition-colors disabled:cursor-default",
                   state === "current" &&
-                    "rounded-l-none bg-muted font-semibold text-foreground shadow-[inset_4px_0_0_var(--foreground)]",
+                    "bg-muted font-semibold text-foreground",
                   state === "done" && "text-muted-foreground",
                   state === "upcoming" && "text-muted-foreground/80",
                   index <= reachable &&
