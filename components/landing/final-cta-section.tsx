@@ -1,136 +1,86 @@
-"use client";
-
-import {
-  IconBrandDiscord,
-  IconBrandGithub,
-  IconBrandLinkedin,
-  IconBrandNetflix,
-  IconBrandOpenai,
-  IconBrandSlack,
-  IconBrandSpotify,
-  IconBrandStripe,
-  IconBrandTabler,
-  IconBrandTidal,
-  IconBrandTwitch,
-  IconBrandTwitter,
-  IconBrandYoutube,
-} from "@tabler/icons-react";
-import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
-
+import {
+  landingContainer,
+  landingSlab,
+  landingUi,
+  SectionTitle,
+} from "@/components/landing/landing-ui";
 import { Button } from "@/components/ui/button";
 import { landingFinalCta } from "@/lib/content/landing";
 import { cn } from "@/lib/utils";
 
-const cloudIcons = [
-  IconBrandSpotify,
-  IconBrandNetflix,
-  IconBrandSlack,
-  IconBrandStripe,
-  IconBrandYoutube,
-  IconBrandTwitter,
-  IconBrandGithub,
-  IconBrandTwitch,
-  IconBrandTidal,
-  IconBrandOpenai,
-  IconBrandDiscord,
-  IconBrandLinkedin,
-  IconBrandTabler,
-  IconBrandSpotify,
-  IconBrandStripe,
-  IconBrandSlack,
-  IconBrandYoutube,
-] as const;
+const sampleForms = [
+  { name: "Workshop feedback", meta: "● Live · 48 responses" },
+  { name: "Event sign-up", meta: "● Live · 132 responses" },
+  { name: "Team pulse check", meta: "Draft" },
+  { name: "Customer intake", meta: "Draft" },
+];
 
-type FinalCtaSectionProps = {
-  className?: string;
-};
-
-export function FinalCtaSection({ className }: FinalCtaSectionProps) {
-  const reduceMotion = useReducedMotion();
-
+/** Closing call to action: copy on the left, a sample forms list on the right. */
+export function FinalCtaSection() {
   return (
     <section
-      className={cn("py-20 sm:py-28", className)}
-      aria-labelledby="cta-heading"
       id="cta"
+      aria-labelledby="cta-heading"
+      className={cn(landingContainer, "py-20 sm:py-24")}
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <motion.h2
-            id="cta-heading"
-            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.45 }}
-            className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl"
-          >
-            {landingFinalCta.title}
-          </motion.h2>
-          <motion.p
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.45, delay: 0.05 }}
-            className="mt-4 text-muted-foreground sm:text-lg"
-          >
+      <div className="flex flex-col overflow-hidden rounded-[28px] border-[1.5px] border-foreground lg:flex-row">
+        <div className="flex flex-1 flex-col justify-center gap-5 p-8 sm:p-14">
+          <SectionTitle id="cta-heading">{landingFinalCta.title}</SectionTitle>
+          <p className="text-[17px] leading-relaxed text-muted-foreground">
             {landingFinalCta.subtitle}
-          </motion.p>
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.45, delay: 0.1 }}
-            className="mt-8"
-          >
+          </p>
+          <div className="flex flex-wrap gap-3">
             <Button
               asChild
               size="lg"
-              className="rounded-full bg-foreground px-8 text-background hover:bg-foreground/90"
+              className="rounded-full bg-foreground px-6 text-background hover:bg-foreground/90"
             >
               <Link href={landingFinalCta.cta.href}>
                 {landingFinalCta.cta.label}
               </Link>
             </Button>
-          </motion.div>
-        </div>
-
-        <div
-          className="relative mt-16 overflow-hidden rounded-[28px] bg-[#f2f2f2] py-10 dark:bg-zinc-800/75"
-          aria-hidden
-        >
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-background to-transparent" />
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-8 px-6 opacity-60 grayscale sm:gap-x-12">
-            {cloudIcons.map((Icon, idx) => (
-              <motion.div
-                key={`${Icon.displayName ?? "icon"}-${idx}`}
-                initial={false}
-                animate={
-                  reduceMotion
-                    ? {}
-                    : {
-                        y: [0, -4, 0],
-                      }
-                }
-                transition={{
-                  duration: 4,
-                  repeat: Number.POSITIVE_INFINITY,
-                  ease: "easeInOut",
-                  delay: (idx % 5) * 0.2,
-                }}
-              >
-                <Icon
-                  className="size-9 text-foreground sm:size-10"
-                  stroke={1.1}
-                />
-              </motion.div>
-            ))}
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="rounded-full border-[1.5px] border-foreground px-6"
+            >
+              <Link href={landingFinalCta.secondaryCta.href}>
+                {landingFinalCta.secondaryCta.label}
+              </Link>
+            </Button>
           </div>
-          <p className="sr-only">
-            Decorative grid of brand icons suggesting an ecosystem of tools—no
-            endorsement implied.
-          </p>
+        </div>
+        <div
+          aria-hidden
+          className={cn(
+            landingSlab,
+            "relative flex flex-1 items-end pt-12 pl-8 sm:pl-12",
+          )}
+        >
+          <span className="absolute top-2.5 left-5 font-hand text-xl">
+            sample forms
+          </span>
+          <div className="flex flex-1 flex-col gap-3 rounded-tl-[14px] border-t border-l border-black/15 bg-background p-4.5 text-xs dark:border-white/15">
+            <span className="flex items-center justify-between">
+              <b className="text-[15px]">Forms</b>
+              <span className="rounded-full bg-foreground px-3 py-1 font-semibold text-background">
+                + New form
+              </span>
+            </span>
+            <div className="grid grid-cols-2 gap-2.5">
+              {sampleForms.map((f) => (
+                <span
+                  key={f.name}
+                  className={cn(landingUi, "flex flex-col gap-1 p-3")}
+                >
+                  <b>{f.name}</b>
+                  <span className="text-muted-foreground">{f.meta}</span>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>
