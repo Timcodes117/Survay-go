@@ -1,6 +1,13 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Loader2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { type FormEvent, useRef, useState } from "react";
 import { RespondentField } from "@/components/form/respondent-field";
 import { Button } from "@/components/ui/button";
@@ -56,6 +63,7 @@ function StepSidebar({
   values,
   activeFieldId,
   onPick,
+  onCollapse,
   finished = false,
 }: {
   steps: FormStep[];
@@ -65,6 +73,7 @@ function StepSidebar({
   values: Record<string, unknown>;
   activeFieldId: string | null;
   onPick: (index: number) => void;
+  onCollapse: () => void;
   finished?: boolean;
 }) {
   const doneCount = finished ? steps.length : completed.size;
@@ -75,7 +84,18 @@ function StepSidebar({
       aria-label="Form steps"
       className="sticky top-8 hidden w-64 shrink-0 self-start lg:block"
     >
-      <p className="mb-2 text-[13px] text-muted-foreground">Your progress</p>
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-[13px] text-muted-foreground">Your progress</p>
+        <button
+          type="button"
+          onClick={onCollapse}
+          aria-label="Collapse steps"
+          title="Collapse"
+          className="-mr-1.5 flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <PanelLeftClose className="size-4" />
+        </button>
+      </div>
       <div
         className="mb-4 h-1.5 overflow-hidden rounded-full bg-muted"
         role="progressbar"
@@ -111,7 +131,7 @@ function StepSidebar({
                 className={cn(
                   "flex w-full items-center gap-3 rounded-lg px-3.5 py-3 text-left text-[15px] transition-colors disabled:cursor-default",
                   state === "current" &&
-                    "rounded-l-none bg-muted font-semibold text-foreground shadow-[inset_4px_0_0_var(--foreground)]",
+                    "bg-muted font-semibold text-foreground",
                   state === "done" && "text-muted-foreground",
                   state === "upcoming" && "text-muted-foreground/80",
                   index <= reachable &&
@@ -184,7 +204,83 @@ function StepSidebar({
   );
 }
 
-/** Phone and tablet version of the step list: one bar per step, with names. */
+/**
+ * Collapsed step list: one dash per page. Shown on tablets and narrow
+ * laptops, and on wide screens when the respondent collapses the sidebar.
+ */
+function StepDashes({
+  steps,
+  current,
+  completed,
+  reachable,
+  onPick,
+  onExpand,
+  alwaysVisible,
+  finished = false,
+}: {
+  steps: FormStep[];
+  current: number;
+  completed: Set<number>;
+  reachable: number;
+  onPick: (index: number) => void;
+  onExpand: () => void;
+  /** True when the sidebar is collapsed, so the dashes show on wide screens too. */
+  alwaysVisible: boolean;
+  finished?: boolean;
+}) {
+  return (
+    <nav
+      aria-label="Form steps"
+      className={cn(
+        "sticky top-8 hidden w-8 shrink-0 self-start md:block",
+        !alwaysVisible && "lg:hidden",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onExpand}
+        aria-label="Show steps"
+        title="Show steps"
+        className="mb-4 hidden size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:flex"
+      >
+        <PanelLeftOpen className="size-4" />
+      </button>
+      <ol className="flex flex-col gap-3">
+        {steps.map((step, index) => {
+          const isCurrent = !finished && index === current;
+          const done = finished || (completed.has(index) && !isCurrent);
+          const clickable = !finished && !isCurrent && index <= reachable;
+          return (
+            <li key={step.key}>
+              <button
+                type="button"
+                disabled={!clickable}
+                onClick={() => onPick(index)}
+                aria-current={isCurrent ? "step" : undefined}
+                aria-label={`Step ${index + 1}: ${step.title}${done ? " (done)" : ""}`}
+                title={step.title}
+                className="group flex h-3 items-center disabled:cursor-default"
+              >
+                <span
+                  className={cn(
+                    "block h-[3px] rounded-full transition-all duration-300",
+                    isCurrent
+                      ? "w-8 bg-foreground"
+                      : done
+                        ? "w-5 bg-foreground/45 group-enabled:group-hover:bg-foreground/70"
+                        : "w-5 bg-foreground/15",
+                  )}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Phone version of the step list: one bar per step, with names. */
 function StepBar({
   steps,
   current,
@@ -197,7 +293,7 @@ function StepBar({
   finished?: boolean;
 }) {
   return (
-    <div className="mb-8 space-y-2 lg:hidden">
+    <div className="mb-8 space-y-2 md:hidden">
       <div
         className="grid gap-1.5"
         style={{
@@ -244,6 +340,7 @@ export function SectionsForm({
   steps: FormStep[];
 }) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
   const [completed, setCompleted] = useState<Set<number>>(() => new Set());
   const [reachable, setReachable] = useState(0);
   const [values, setValues] = useState<Record<string, unknown>>({});
@@ -339,9 +436,22 @@ export function SectionsForm({
       {form.isPreview ? <PreviewBanner /> : null}
       <PublicFormHeader title={form.title} status={status} />
       <div ref={topRef} className="scroll-mt-0" />
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-16 px-5 pt-10 pb-16 sm:px-8 lg:pt-14">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-10 lg:gap-16 px-5 pt-10 pb-16 sm:px-8 lg:pt-14">
         {multi ? (
+          <StepDashes
+            steps={steps}
+            current={stepIndex}
+            completed={completed}
+            reachable={reachable}
+            onPick={goTo}
+            onExpand={() => setCollapsed(false)}
+            alwaysVisible={collapsed}
+            finished={submitted}
+          />
+        ) : null}
+        {multi && !collapsed ? (
           <StepSidebar
+            onCollapse={() => setCollapsed(true)}
             steps={steps}
             current={stepIndex}
             completed={completed}
@@ -353,7 +463,13 @@ export function SectionsForm({
           />
         ) : null}
 
-        <main className="min-w-0 max-w-2xl flex-1">
+        <main
+          className={cn(
+            "min-w-0 max-w-2xl flex-1",
+            collapsed &&
+              "lg:mr-auto lg:ml-[max(0px,calc((100%-42rem)/2-6rem))]",
+          )}
+        >
           {multi ? (
             <StepBar
               steps={steps}
