@@ -28,6 +28,8 @@ interface AppState {
   cursorMode: CursorMode;
   selectedElementId: string | null;
   rightPanelTab: RightPanelTab;
+  /** Below the lg breakpoint the right panel is a slide-over; this opens it. */
+  mobilePanelOpen: boolean;
   validationErrors: ValidationIssue[];
   validationWarnings: ValidationIssue[];
   canUndo: boolean;
@@ -61,6 +63,7 @@ interface AppActions {
   setCursorMode: (mode: CursorMode) => void;
   setSelectedElementId: (elementId: string | null) => void;
   setRightPanelTab: (tab: RightPanelTab) => void;
+  setMobilePanelOpen: (open: boolean) => void;
   updateElementById: (
     pageId: string,
     elementId: string,
@@ -151,6 +154,7 @@ export const useApp = create<AppStore>()((set) => ({
   cursorMode: "select",
   selectedElementId: null,
   rightPanelTab: "ai",
+  mobilePanelOpen: false,
   validationErrors: initial.errors,
   validationWarnings: initial.warnings,
   canUndo: false,
@@ -177,6 +181,7 @@ export const useApp = create<AppStore>()((set) => ({
         commentTargetElementId: null,
         commentPopoverElementId: null,
         rightPanelTab: "ai",
+        mobilePanelOpen: false,
         formPages: result.value,
         pastFormPages: [],
         futureFormPages: [],
@@ -200,6 +205,7 @@ export const useApp = create<AppStore>()((set) => ({
   setCursorMode: (mode) => set({ cursorMode: mode }),
   setSelectedElementId: (elementId) => set({ selectedElementId: elementId }),
   setRightPanelTab: (tab) => set({ rightPanelTab: tab }),
+  setMobilePanelOpen: (open) => set({ mobilePanelOpen: open }),
   updateElementById: (pageId, elementId, updater) =>
     set((state) => {
       const targetPage = state.formPages.find((page) => page.id === pageId);
