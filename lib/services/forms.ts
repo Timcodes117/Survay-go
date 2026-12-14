@@ -23,6 +23,8 @@ export interface FormsService {
   create(input?: {
     title?: string;
     template?: FormTemplate;
+    /** Start from these pages instead of a template (e.g. an import). */
+    pages?: FormPage[];
   }): Promise<FormRecord>;
   update(id: string, patch: FormUpdate): Promise<FormRecord>;
   remove(id: string): Promise<void>;
@@ -123,8 +125,9 @@ export const localFormsService: FormsService = {
     await delay();
     const ownerId = await requireUserId();
     const title = input.title?.trim() || "Untitled form";
-    const pages =
-      input.template === "sample"
+    const pages = input.pages?.length
+      ? clone(input.pages)
+      : input.template === "sample"
         ? clone(SAMPLE_FORM_PAGES)
         : blankPages(title);
     const now = Date.now();
