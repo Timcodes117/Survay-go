@@ -5,7 +5,7 @@ import { FormsList } from "@/components/dashboard/forms-list";
 
 export default function RecentsPage() {
   return (
-    <div className="flex-1 p-6">
+    <div className="flex-1 p-4 sm:p-6">
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <div className="flex items-center gap-3">
           <Clock className="size-6 text-muted-foreground" />

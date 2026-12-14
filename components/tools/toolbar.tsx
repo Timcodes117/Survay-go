@@ -209,14 +209,14 @@ const FloatingToolBar = () => {
       onOpenChange={(open) => !open && setActivePanel(null)}
     >
       <div className="flex items-center justify-center absolute bottom-10 px-1 left-1/2 -translate-x-1/2 bg-background text-foreground w-fit h-[50px] rounded-xl shadow-md border-[0.5px] z-50">
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-1 sm:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 onClick={() => setCursorMode("select")}
                 variant={cursorMode !== "select" ? "ghost" : "secondary"}
                 size={"icon"}
-                className="w-[50px] h-[40px]"
+                className="h-[40px] w-[42px] sm:w-[50px]"
                 aria-label="Pointer tool"
               >
                 <MousePointer2 className="!size-5" />
@@ -231,7 +231,7 @@ const FloatingToolBar = () => {
                 onClick={() => setCursorMode("pan")}
                 variant={cursorMode !== "pan" ? "ghost" : "secondary"}
                 size={"icon"}
-                className="w-[50px] h-[40px]"
+                className="h-[40px] w-[42px] sm:w-[50px]"
                 aria-label="Hand tool"
               >
                 <HandIcon className="!size-5" />
@@ -247,7 +247,7 @@ const FloatingToolBar = () => {
                   <Button
                     size={"icon"}
                     variant={"ghost"}
-                    className="w-[60px] h-[40px]"
+                    className="h-[40px] w-[48px] sm:w-[60px]"
                     aria-label="Add element"
                   >
                     <IconCirclePlus2 className="!size-5" />
@@ -274,7 +274,7 @@ const FloatingToolBar = () => {
                 type="button"
                 variant={commentPlacementActive ? "secondary" : "ghost"}
                 size={"icon"}
-                className="w-[50px] h-[40px]"
+                className="h-[40px] w-[42px] sm:w-[50px]"
                 aria-label="Comment mode"
                 aria-pressed={commentPlacementActive}
                 onClick={() =>
@@ -293,7 +293,7 @@ const FloatingToolBar = () => {
                 onClick={() => setActivePanel("search")}
                 variant={"ghost"}
                 size={"icon"}
-                className="w-[50px] h-[40px]"
+                className="h-[40px] w-[42px] sm:w-[50px]"
                 aria-label="Search elements"
               >
                 <Search className="!size-5" />
@@ -311,7 +311,7 @@ const FloatingToolBar = () => {
                   <Button
                     variant={"default"}
                     size={"icon"}
-                    className="w-[100px] h-[40px] text-white rounded-lg"
+                    className="h-[40px] w-[84px] rounded-lg text-white sm:w-[100px]"
                   >
                     Share
                     <ChevronsUpDown size={14} />

@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
@@ -237,6 +238,28 @@ function PublishMenu() {
   );
 }
 
+/** Opens the properties / AI panel, which is a slide-over below lg. */
+function SidePanelToggle() {
+  const open = useApp((s) => s.mobilePanelOpen);
+  const setOpen = useApp((s) => s.setMobilePanelOpen);
+  const building = usePlanner((s) => s.phase === "building");
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="relative rounded-full lg:hidden"
+      onClick={() => setOpen(!open)}
+      aria-label={open ? "Close side panel" : "Open AI and properties panel"}
+      aria-expanded={open}
+    >
+      <PanelRight size={16} />
+      {building ? (
+        <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-primary" />
+      ) : null}
+    </Button>
+  );
+}
+
 function ImportButton() {
   const [open, setOpen] = useState(false);
   const pageCount = useApp((s) => s.formPages.length);
@@ -287,34 +310,14 @@ function ImportButton() {
   );
 }
 
-/** Opens the properties / AI panel, which is a slide-over below lg. */
-function SidePanelToggle() {
-  const open = useApp((s) => s.mobilePanelOpen);
-  const setOpen = useApp((s) => s.setMobilePanelOpen);
-  const building = usePlanner((s) => s.phase === "building");
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="relative rounded-full lg:hidden"
-      onClick={() => setOpen(!open)}
-      aria-label={open ? "Close side panel" : "Open AI and properties panel"}
-      aria-expanded={open}
-    >
-      <PanelRight size={16} />
-      {building ? (
-        <span className="absolute right-1.5 top-1.5 size-2 animate-pulse rounded-full bg-primary" />
-      ) : null}
-    </Button>
-  );
-}
-
 export function EditorHeader() {
   const undo = useApp((s) => s.undo);
   const redo = useApp((s) => s.redo);
   const canUndo = useApp((s) => s.canUndo);
   const canRedo = useApp((s) => s.canRedo);
   const credits = useChat((s) => s.credits);
+  const { loadState } = useFormWorkspace();
+  const ready = loadState === "ready";
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-[[data-collapsible=icon]]/sidebar-wrapper:h-12">
@@ -325,54 +328,69 @@ export function EditorHeader() {
           <Link href="/dashboard" className="hidden hover:underline md:inline">
             Dashboard
           </Link>{" "}
-          <span className="hidden md:inline">/</span> <EditableTitle />
+          <span className="hidden md:inline">/</span>{" "}
+          {ready ? (
+            <EditableTitle />
+          ) : loadState === "loading" ? (
+            <Skeleton className="h-5 w-32" />
+          ) : (
+            <span className="text-sm font-medium text-muted-foreground">
+              Form unavailable
+            </span>
+          )}
         </h1>
-        <SaveIndicator />
+        {ready ? <SaveIndicator /> : null}
       </div>
 
       <div className="flex shrink-0 items-center gap-1 pr-3 sm:gap-2 sm:px-4">
-        <div className="hidden items-center gap-2 px-4 md:flex">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={"ghost"}
-                className="rounded-full min-h-4"
-                onClick={undo}
-                disabled={!canUndo}
-                aria-label="Undo"
-              >
-                <Undo2 size={14} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Undo (Ctrl/Cmd + Z)</TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={"ghost"}
-                className="rounded-full min-h-4"
-                onClick={redo}
-                disabled={!canRedo}
-                aria-label="Redo"
-              >
-                <Redo2 size={14} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">
-              Redo (Ctrl/Cmd + Shift + Z)
-            </TooltipContent>
-          </Tooltip>
-          <ImportButton />
-        </div>
-        <div className="hidden h-4 w-px bg-sidebar-border md:block" />
+        {ready ? (
+          <>
+            <div className="hidden items-center gap-2 px-4 md:flex">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={"ghost"}
+                    className="rounded-full min-h-4"
+                    onClick={undo}
+                    disabled={!canUndo}
+                    aria-label="Undo"
+                  >
+                    <Undo2 size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Undo (Ctrl/Cmd + Z)
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant={"ghost"}
+                    className="rounded-full min-h-4"
+                    onClick={redo}
+                    disabled={!canRedo}
+                    aria-label="Redo"
+                  >
+                    <Redo2 size={14} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Redo (Ctrl/Cmd + Shift + Z)
+                </TooltipContent>
+              </Tooltip>
+              <ImportButton />
+            </div>
+            <div className="hidden h-4 w-px bg-sidebar-border md:block" />
 
-        <div className="hidden items-center gap-2 px-4 xl:flex">
-          <IconCoins size={20} />
-          <p className="text-sm">AI Credits: {credits ?? "–"}</p>
-        </div>
-        <PublishMenu />
-        <SidePanelToggle />
-        <div className="hidden h-4 w-px bg-sidebar-border sm:block" />
+            <div className="hidden items-center gap-2 px-4 xl:flex">
+              <IconCoins size={20} />
+              <p className="text-sm">AI Credits: {credits ?? "–"}</p>
+            </div>
+            <PublishMenu />
+            <SidePanelToggle />
+            <div className="hidden h-4 w-px bg-sidebar-border sm:block" />
+          </>
+        ) : null}
 
         <div className="hidden sm:block">
           <ThemeToggleButtons />
