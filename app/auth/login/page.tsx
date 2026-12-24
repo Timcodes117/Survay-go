@@ -1,5 +1,10 @@
+import { RedirectIfAuthenticated } from "@/components/auth/require-auth";
 import { SignInFlow } from "@/components/auth/sign-in-flow";
 
 export default function LoginPage() {
-  return <SignInFlow />;
+  return (
+    <RedirectIfAuthenticated>
+      <SignInFlow />
+    </RedirectIfAuthenticated>
+  );
 }

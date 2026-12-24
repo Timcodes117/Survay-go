@@ -120,7 +120,15 @@ function startSession(user: User) {
 }
 
 /** Local mock: accounts live in localStorage. Not secure; dev only. */
-export const localAuthService: AuthService = {
+export const localAuthService: AuthService & {
+  /** Only for the other local services; the server looks this up itself. */
+  findUser(id: string): Promise<User | undefined>;
+} = {
+  async findUser(id) {
+    return Object.values(readAccounts()).find(({ user }) => user.id === id)
+      ?.user;
+  },
+
   async getCurrentUser() {
     const session = readJson<{ email: string } | null>(SESSION_KEY, null);
     if (!session) return null;

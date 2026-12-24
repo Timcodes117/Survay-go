@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { SettingsCard } from "@/components/account/parts";
-import { GoogleGlyph } from "@/components/dashboard/new-form";
+import { GoogleGlyph } from "@/components/brand/google-glyph";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { FieldError } from "@/components/ui/field";

@@ -1,16 +1,28 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
-import { nextFromLocation } from "@/components/auth/google-button";
+import { Illustration, type IllustrationName } from "@/components/illustration";
 import { useAuth } from "@/contexts/auth";
+import { nextFromLocation } from "@/lib/auth-links";
 
-export function FullPageSpinner({ label = "Loading…" }: { label?: string }) {
+/** Loading screen for a whole page: a moving drawing and what's happening. */
+export function PageLoading({
+  illustration = "loading-app",
+  title,
+  children,
+}: {
+  illustration?: IllustrationName;
+  title: string;
+  children?: ReactNode;
+}) {
   return (
-    <output className="flex min-h-[50vh] h-full w-full flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" />
-      {label}
+    <output className="flex min-h-[60vh] w-full flex-1 flex-col items-center justify-center px-6 pb-14 text-center">
+      <Illustration name={illustration} className="w-[280px] sm:w-[360px]" />
+      <span className="mt-5 text-[17px] font-semibold">{title}</span>
+      {children ? (
+        <span className="mt-1.5 text-sm text-muted-foreground">{children}</span>
+      ) : null}
     </output>
   );
 }
@@ -29,10 +41,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status !== "authenticated") {
     return (
-      <div className="flex h-svh">
-        <FullPageSpinner
-          label={status === "loading" ? "Loading…" : "Redirecting to log in…"}
-        />
+      <div className="flex min-h-svh">
+        <PageLoading title="Opening your workspace">
+          Fetching your forms
+        </PageLoading>
       </div>
     );
   }

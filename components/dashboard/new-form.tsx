@@ -8,7 +8,6 @@ import {
   Plus,
   Sparkles,
 } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   createContext,
@@ -19,6 +18,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { GoogleGlyph } from "@/components/brand/google-glyph";
 import { GoogleImportDialog } from "@/components/import/google-import-dialog";
 import { BottomSheet, BottomSheetOption } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -84,16 +84,6 @@ const OPTIONS: Array<{
 
 /** Phones lead with the planner. */
 const PHONE_ORDER: Choice[] = ["plan", "blank", "sample", "import"];
-
-export const GoogleGlyph = ({ className }: { className?: string }) => (
-  <Image
-    src="/brand/google.svg"
-    alt=""
-    width={18}
-    height={18}
-    className={className ?? "size-4"}
-  />
-);
 
 /**
  * Creating a form from anywhere in the workspace: the header button, the

@@ -247,3 +247,11 @@ export interface Person {
   isYou: boolean;
   addedAt: number;
 }
+
+/** Shown to someone who opens an invite link. */
+export interface WorkspaceInvite {
+  inviterName: string;
+  name: string;
+  email: string;
+  role: Exclude<PersonRole, "contact">;
+}

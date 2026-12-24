@@ -1,6 +1,12 @@
 import { localAuthService } from "./auth";
 import { delay, makeId, readJson, writeJson } from "./storage";
-import { type Person, type PersonRole, ServiceError } from "./types";
+import {
+  type Person,
+  type PersonRole,
+  ServiceError,
+  type User,
+  type WorkspaceInvite,
+} from "./types";
 
 /**
  * Workspace people: collaborators (editors, viewers) and contacts, who can
@@ -20,6 +26,13 @@ export interface PeopleService {
   ): Promise<{ added: number; skipped: number }>;
   updateRole(id: string, role: Exclude<PersonRole, "owner">): Promise<Person>;
   resendInvite(id: string): Promise<void>;
+  /** What the link in an invite email (`/auth/invite?token=…`) is for. */
+  getInvite(token: string): Promise<WorkspaceInvite>;
+  /** Creates the invited person's account, joins them and signs them in. */
+  acceptInvite(
+    token: string,
+    input: { name: string; password: string },
+  ): Promise<User>;
   remove(id: string): Promise<void>;
 }
 
@@ -174,6 +187,36 @@ export const localPeopleService: PeopleService = {
       throw new ServiceError("This person already joined.", "invalid");
     }
     await delay(300);
+  },
+
+  // Locally the person's id stands in for the emailed token, so an invite can
+  // only be opened in the browser that sent it.
+  async getInvite(token) {
+    await delay();
+    const person = readAll()[token];
+    const inviter = person && (await localAuthService.findUser(person.ownerId));
+    if (!inviter || person.status !== "invited" || person.role === "contact") {
+      throw new ServiceError("This invite has expired.", "not_found");
+    }
+    return {
+      inviterName: inviter.name,
+      name: person.name,
+      email: person.email,
+      role: person.role,
+    };
+  },
+
+  async acceptInvite(token, { name, password }) {
+    const { email } = await localPeopleService.getInvite(token);
+    const user = await localAuthService.signUpWithEmail({
+      name,
+      email,
+      password,
+    });
+    const all = readAll();
+    all[token] = { ...all[token], name: user.name, status: "active" };
+    writeJson(KEY, all);
+    return user;
   },
 
   async remove(id) {

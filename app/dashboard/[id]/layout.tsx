@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import type React from "react";
 import { useEffect } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
-import { FullPageSpinner } from "@/components/auth/require-auth";
+import { PageLoading } from "@/components/auth/require-auth";
 import BuildPanel from "@/components/chat/build-panel";
 import ChatPanel from "@/components/chat/panel";
 import { PlanningWindow } from "@/components/chat/planning-window";
@@ -159,7 +159,7 @@ function FormShell({ children }: { children: React.ReactNode }) {
       <SidebarInset className="flex h-full min-h-0 flex-col overflow-hidden">
         <EditorHeader />
         {loadState === "loading" ? (
-          <FullPageSpinner label="Opening form…" />
+          <PageLoading illustration="loading-form" title="Opening form" />
         ) : loadState === "error" ? (
           <FormLoadError />
         ) : (
