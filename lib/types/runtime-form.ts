@@ -1,4 +1,9 @@
-import type { BaseField, FormField, FormPage } from "./index";
+import type {
+  BaseField,
+  FormField,
+  FormPage,
+  ShowCondition,
+} from "./index";
 
 export type ValidationSeverity = "error" | "warning";
 
@@ -26,6 +31,8 @@ const FIELD_TYPES: ReadonlySet<string> = new Set([
   "radio",
   "checkbox",
   "select",
+  "rating",
+  "scale",
   "file",
   "image",
   "signature",
@@ -67,11 +74,32 @@ const toStringArrayOrUndefined = (value: unknown): string[] | undefined => {
   return value.filter((entry): entry is string => typeof entry === "string");
 };
 
-/** Choice options must be non-empty strings (empty values break `<Select.Item>`). */
-const toOptions = (value: unknown): string[] =>
-  (toStringArrayOrUndefined(value) ?? []).map((option, index) =>
-    option.trim().length > 0 ? option : `Option ${index + 1}`,
-  );
+/** Keeps an empty string: "no text yet" is a state the editor shows. */
+const toText = (value: unknown, fallback: string): string =>
+  typeof value === "string" ? value : fallback;
+
+const toPositiveInt = (value: unknown): number | undefined => {
+  const n = toNumberOrUndefined(value);
+  return n !== undefined && n >= 1 ? Math.round(n) : undefined;
+};
+
+const toShowConditions = (value: unknown): ShowCondition[] | undefined => {
+  if (!Array.isArray(value)) return undefined;
+  const conditions = value.flatMap((raw): ShowCondition[] => {
+    const rule = toRecord(raw);
+    if (!rule || typeof rule.fieldId !== "string") return [];
+    const op =
+      rule.op === "isNot" || rule.op === "answered" ? rule.op : "is";
+    return [
+      {
+        fieldId: rule.fieldId,
+        op,
+        ...(typeof rule.value === "string" ? { value: rule.value } : {}),
+      },
+    ];
+  });
+  return conditions.length > 0 ? conditions : undefined;
+};
 
 const isDefaultValue = (value: unknown): value is BaseField["defaultValue"] =>
   value === null ||
@@ -124,7 +152,7 @@ const normalizeFieldShape = (
     type,
     alias: toStringWithDefault(fieldRecord.alias, fallbackAlias),
     order: toNumberOrUndefined(fieldRecord.order) ?? fieldIndex + 1,
-    title: toStringWithDefault(fieldRecord.title, fallbackTitle),
+    title: toText(fieldRecord.title, fallbackTitle),
     description: toStringWithDefault(fieldRecord.description, ""),
     label:
       typeof fieldRecord.label === "string" &&
@@ -143,6 +171,8 @@ const normalizeFieldShape = (
       fieldRecord.helpText.trim().length > 0
         ? fieldRecord.helpText
         : undefined,
+    width: fieldRecord.width === "half" ? ("half" as const) : undefined,
+    showIf: toShowConditions(fieldRecord.showIf),
     defaultValue: isDefaultValue(fieldRecord.defaultValue)
       ? fieldRecord.defaultValue
       : undefined,
@@ -177,8 +207,28 @@ const normalizeFieldShape = (
       return {
         ...base,
         type,
-        options: toOptions(fieldRecord.options),
+        options: toStringArrayOrUndefined(fieldRecord.options) ?? [],
+        allowOther: fieldRecord.allowOther === true ? true : undefined,
+        shuffle: fieldRecord.shuffle === true ? true : undefined,
       };
+    case "rating":
+      return {
+        ...base,
+        type,
+        max: Math.min(10, Math.max(3, toPositiveInt(fieldRecord.max) ?? 5)),
+      };
+    case "scale": {
+      const min = Math.round(toNumberOrUndefined(fieldRecord.min) ?? 0);
+      const max = Math.round(toNumberOrUndefined(fieldRecord.max) ?? 10);
+      return {
+        ...base,
+        type,
+        min,
+        max: Math.min(min + 10, Math.max(min + 1, max)),
+        minLabel: toText(fieldRecord.minLabel, "") || undefined,
+        maxLabel: toText(fieldRecord.maxLabel, "") || undefined,
+      };
+    }
     case "file":
     case "image":
       return {
@@ -252,6 +302,12 @@ const normalizeFieldShape = (
       };
     case "text":
     case "textarea":
+      return {
+        ...base,
+        type,
+        minLength: toPositiveInt(fieldRecord.minLength),
+        maxLength: toPositiveInt(fieldRecord.maxLength),
+      };
     case "email":
     case "password":
     case "phone":
@@ -369,7 +425,7 @@ export const validateAndNormalizeForm = (
 
     return {
       id: toStringWithDefault(pageRecord.id, `page-${pageIndex + 1}`),
-      alias: toStringWithDefault(pageRecord.alias, `Page ${pageIndex + 1}`),
+      alias: toText(pageRecord.alias, `Page ${pageIndex + 1}`),
       ...(typeof pageRecord.description === "string" &&
       pageRecord.description.trim()
         ? { description: pageRecord.description }

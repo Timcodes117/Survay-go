@@ -19,7 +19,13 @@ import type {
   TextAreaField,
   TextInputField,
 } from "./basic";
-import type { CheckboxField, RadioField, SelectField } from "./choice";
+import type {
+  CheckboxField,
+  RadioField,
+  RatingField,
+  ScaleField,
+  SelectField,
+} from "./choice";
 import type {
   FileUploadField,
   ImageUploadField,
@@ -45,6 +51,8 @@ export type BasicInputField =
 
 export type ChoiceField = RadioField | CheckboxField | SelectField;
 
+export type ScoreField = RatingField | ScaleField;
+
 export type FileAndMediaField =
   | FileUploadField
   | ImageUploadField
@@ -68,6 +76,7 @@ export type AdvancedField =
 export type FormField =
   | BasicInputField
   | ChoiceField
+  | ScoreField
   | FileAndMediaField
   | LayoutDisplayField
   | AdvancedField;

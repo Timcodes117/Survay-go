@@ -2,10 +2,14 @@ import type { BaseField } from "./base";
 
 export interface TextInputField extends BaseField {
   type: "text";
+  minLength?: number;
+  maxLength?: number;
 }
 
 export interface TextAreaField extends BaseField {
   type: "textarea";
+  minLength?: number;
+  maxLength?: number;
 }
 
 export interface NumberInputField extends BaseField {

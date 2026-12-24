@@ -1,16 +1,36 @@
 import type { BaseField } from "./base";
 
-export interface RadioField extends BaseField {
+interface ListField extends BaseField {
+  options: string[];
+  /** People can write their own answer. */
+  allowOther?: boolean;
+  /** Each person sees the options in a different order. */
+  shuffle?: boolean;
+}
+
+export interface RadioField extends ListField {
   type: "radio";
-  options: string[];
 }
 
-export interface CheckboxField extends BaseField {
+export interface CheckboxField extends ListField {
   type: "checkbox";
-  options: string[];
 }
 
-export interface SelectField extends BaseField {
+export interface SelectField extends ListField {
   type: "select";
-  options: string[];
+}
+
+/** Stars, from 1 up to `max`. */
+export interface RatingField extends BaseField {
+  type: "rating";
+  max?: number;
+}
+
+/** Numbered steps from `min` to `max`, such as 0 to 10. */
+export interface ScaleField extends BaseField {
+  type: "scale";
+  min?: number;
+  max?: number;
+  minLabel?: string;
+  maxLabel?: string;
 }

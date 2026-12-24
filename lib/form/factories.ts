@@ -16,8 +16,11 @@ export type AddableFieldType =
   | "radio"
   | "checkbox"
   | "select"
+  | "rating"
+  | "scale"
   | "file"
   | "image"
+  | "signature"
   | "date"
   | "time"
   | "address"
@@ -26,196 +29,129 @@ export type AddableFieldType =
 const makeId = (prefix: string) =>
   `${prefix}-${typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
 
-const titleFromType: Record<AddableFieldType, string> = {
-  headingDescriptionGroup: "Heading + Description",
+/**
+ * Starting labels. Types that could ask anything start blank, so the editor
+ * asks for one; the rest have an obvious question.
+ */
+const STARTING_TITLE: Partial<Record<AddableFieldType, string>> = {
+  headingDescriptionGroup: "Heading",
   heading: "Heading",
-  description: "Description",
-  markdown: "Markdown",
+  description: "Text",
+  markdown: "Formatted text",
   divider: "Divider",
   media: "Media",
-  pageBreak: "Page Break",
-  text: "Short Answer",
-  textarea: "Long Answer",
-  number: "Number",
-  email: "Email",
-  phone: "Phone",
-  radio: "Radio",
-  checkbox: "Checkbox",
-  select: "Dropdown",
-  file: "File Upload",
-  image: "Image Upload",
+  pageBreak: "Page break",
+  email: "Email address",
+  phone: "Phone number",
+  file: "Upload a file",
+  image: "Upload an image",
+  signature: "Sign here",
   date: "Date",
   time: "Time",
   address: "Address",
-  url: "URL",
+  url: "Website",
 };
 
 export function createField(type: AddableFieldType, order: number): FormField {
-  const id = makeId("el");
+  const title = STARTING_TITLE[type] ?? "";
   const common = {
-    id,
-    alias: titleFromType[type],
+    id: makeId("el"),
+    alias: title,
     order,
-    title: titleFromType[type],
+    title,
     description: "",
     visible: true as const,
   };
 
   switch (type) {
     case "headingDescriptionGroup":
-      return {
-        ...common,
-        type: "headingDescriptionGroup",
-        heading: "Untitled Form",
-        text: "Add a short description for this section.",
-        gapY: 8,
-      };
+      return { ...common, type, heading: "New section", text: "", gapY: 6 };
     case "heading":
-      return {
-        ...common,
-        type: "heading",
-        label: "Untitled Heading",
-        level: 2,
-      };
+      return { ...common, type, label: "New section", level: 2 };
     case "description":
-      return { ...common, type: "description", text: "Add description here." };
+      return { ...common, type, text: "Write something helpful here." };
     case "markdown":
       return {
         ...common,
-        type: "markdown",
-        content:
-          "## Section title\n\nUse **Markdown** to format instructions, links, and lists.",
+        type,
+        content: "Write something helpful here, with **bold** and links.",
       };
-    case "divider":
-      return { ...common, type: "divider" };
-    case "pageBreak":
-      return { ...common, type: "pageBreak" };
     case "media":
-      return {
-        ...common,
-        type: "media",
-        label: "Media",
-        mediaType: "image",
-        url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&h=300&fit=crop",
-        imageFit: "cover",
-        imageWidth: "full",
-      };
+      return { ...common, type, mediaType: "image", imageFit: "cover" };
     case "text":
-      return {
-        ...common,
-        type: "text",
-        label: "Short answer",
-        placeholder: "Type your answer",
-        required: false,
-      };
+      return { ...common, type, placeholder: "Short answer" };
     case "textarea":
-      return {
-        ...common,
-        type: "textarea",
-        label: "Long answer",
-        placeholder: "Type your response",
-        required: false,
-      };
+      return { ...common, type, placeholder: "Take your time" };
     case "number":
-      return {
-        ...common,
-        type: "number",
-        label: "Number",
-        placeholder: "0",
-        min: 0,
-        max: 100,
-        required: false,
-      };
+      return { ...common, type, placeholder: "0" };
     case "email":
-      return {
-        ...common,
-        type: "email",
-        label: "Email",
-        placeholder: "name@example.com",
-        required: false,
-      };
+      return { ...common, type, placeholder: "you@company.com" };
     case "phone":
-      return {
-        ...common,
-        type: "phone",
-        label: "Phone",
-        placeholder: "Enter phone number",
-        required: false,
-      };
+      return { ...common, type, placeholder: "+44 20 7946 0000" };
     case "radio":
-      return {
-        ...common,
-        type: "radio",
-        label: "Choose one",
-        options: ["Option 1"],
-        required: false,
-      };
     case "checkbox":
-      return {
-        ...common,
-        type: "checkbox",
-        label: "Choose any",
-        options: ["Option 1"],
-        required: false,
-      };
     case "select":
-      return {
-        ...common,
-        type: "select",
-        label: "Select option",
-        options: ["Option 1"],
-        required: false,
-      };
+      return { ...common, type, options: ["Option 1", "Option 2"] };
+    case "rating":
+      return { ...common, type, max: 5 };
+    case "scale":
+      return { ...common, type, min: 0, max: 10 };
     case "file":
       return {
         ...common,
-        type: "file",
-        label: "Upload file",
+        type,
         accept: [".pdf", ".doc", ".docx"],
-        maxSizeMB: 5,
+        maxSizeMB: 10,
       };
     case "image":
       return {
         ...common,
-        type: "image",
-        label: "Upload image",
+        type,
         accept: ["image/jpeg", "image/png"],
-        maxSizeMB: 2,
+        maxSizeMB: 5,
       };
-    case "date":
-      return { ...common, type: "date", label: "Date" };
-    case "time":
-      return { ...common, type: "time", label: "Time" };
     case "address":
-      return {
-        ...common,
-        type: "address",
-        label: "Address",
-        placeholder: "Enter address",
-      };
+      return { ...common, type, placeholder: "Street, city and postcode" };
     case "url":
-      return {
-        ...common,
-        type: "url",
-        label: "Website",
-        placeholder: "https://example.com",
-      };
+      return { ...common, type, placeholder: "https://" };
     default:
-      return {
-        ...common,
-        type: "text",
-        label: "Field",
-        placeholder: "Type your answer",
-        required: false,
-      };
+      return { ...common, type };
   }
 }
 
-export function createPage(order: number): FormPage {
-  return {
-    id: makeId("page"),
-    alias: `Page ${order}`,
-    order,
-    elements: [],
+export function createPage(order: number, alias = ""): FormPage {
+  return { id: makeId("page"), alias, order, elements: [] };
+}
+
+/** A copy with its own id, for Duplicate. */
+export const copyField = (field: FormField): FormField => ({
+  ...(JSON.parse(JSON.stringify(field)) as FormField),
+  id: makeId("el"),
+});
+
+/** Turns a question into another type, keeping everything that still fits. */
+export function convertField(
+  field: FormField,
+  type: AddableFieldType,
+): FormField {
+  const next = createField(type, field.order);
+  const carried = {
+    id: field.id,
+    alias: field.alias,
+    title: field.title,
+    description: field.description,
+    ...(field.required ? { required: true } : {}),
+    ...(field.width ? { width: field.width } : {}),
+    ...(field.showIf ? { showIf: field.showIf } : {}),
   };
+  if ("options" in field && "options" in next) {
+    return {
+      ...next,
+      ...carried,
+      options: field.options,
+      allowOther: field.allowOther,
+      shuffle: field.shuffle,
+    } as FormField;
+  }
+  return { ...next, ...carried } as FormField;
 }
