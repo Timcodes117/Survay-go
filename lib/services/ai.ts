@@ -1,7 +1,7 @@
 import type { AddableFieldType } from "@/lib/form/factories";
 import type { FormPage } from "@/lib/types";
-import { localAuthService } from "./auth";
 import { answerableFields } from "./responses";
+import { currentUser } from "./session";
 import { delay, readJson, writeJson } from "./storage";
 import {
   type ChatAction,
@@ -35,7 +35,7 @@ export const MODEL_LABEL = "Gemini (mock)";
 const STARTING_CREDITS = 10;
 
 const creditsKey = async () => {
-  const user = await localAuthService.getCurrentUser();
+  const user = await currentUser();
   return `ai:credits:${user?.id ?? "anon"}`;
 };
 

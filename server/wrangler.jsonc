@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "survay-go-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Your Firebase project id. "demo-" ids only work with the local emulator.
+    "FIREBASE_PROJECT_ID": "demo-survay-go",
+    // Where the app runs. Comma-separated, no trailing slashes.
+    "ALLOWED_ORIGINS": "http://localhost:3000"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "survay-go",
+      // Replace with the id printed by `wrangler d1 create survay-go`.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "survay-go-files" }],
+  "ratelimits": [
+    // Answering and uploading. High enough for a class behind one address.
+    {
+      "name": "PUBLIC_LIMIT",
+      "namespace_id": "7101",
+      "simple": { "limit": 300, "period": 60 }
+    },
+    // Email lookups and webhook tests.
+    {
+      "name": "STRICT_LIMIT",
+      "namespace_id": "7102",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  // Every 5 minutes: webhook retries. Nightly: retention and leftovers.
+  "triggers": { "crons": ["*/5 * * * *", "17 3 * * *"] }
+}

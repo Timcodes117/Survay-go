@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local work. Never deploy these values.
+# Accepts tokens from the local Firebase Auth emulator. Only works while
+# FIREBASE_PROJECT_ID starts with "demo-", which real projects can't use.
+AUTH_EMULATOR=true
