@@ -2,7 +2,7 @@
 
 An AI-assisted visual form and survey builder. Build multi-page forms on a canvas, edit every field in an inspector, reorder pages and fields with drag and drop, and leave comments on fields.
 
-> **Status:** this repository is the **frontend only**. Every screen works end to end against a local service layer (`lib/services`) that stores data in the browser's `localStorage`: accounts, forms, responses, settings and AI chat history. Nothing leaves the browser, so a published link only works in the browser that created it. See [Backend integration](#backend-integration) for how to swap in the real API.
+> **Status:** the app runs in two modes. With the server in [`server/`](server/README.md) connected, accounts, forms, responses, people and files are stored online. Without it, everything stays in the browser's `localStorage`, so a published link only works in the browser that created it. The AI assistant, planner and Google Forms import are still local stand-ins in both modes.
 
 ## Features
 
@@ -47,14 +47,14 @@ An AI-assisted visual form and survey builder. Build multi-page forms on a canva
 
 ## Getting started
 
-Requires Node.js 20+.
+Requires Node.js 20+ (22.12+ for the server).
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 ```
 
-Open `/auth/signup`, create a local account, then create a form from the dashboard. Accounts and data are stored in this browser only.
+Open `/auth/signup`, create a local account, then create a form from the dashboard. Accounts and data are stored in this browser only, unless you [connect the server](server/README.md#run-it-on-your-computer).
 
 ### Scripts
 
@@ -104,8 +104,9 @@ contexts/
   form-workspace.tsx      Loads one form into the store, autosaves, publish/rename
   chat.ts                 AI chat store: per-form history, streaming, credits
 hooks/                    Editor zoom, form actions, sidebar state, misc
+server/                   Cloudflare Worker (its own package)
 lib/
-  services/               Data layer: interfaces + local implementations (see below)
+  services/               Data layer: interfaces, browser-only and server versions
   form/                   Field factories, element groups and icons, sample form,
                           respondent steps/validation, response export
   types/                  Field and page types, form validation/normalization
@@ -119,28 +120,21 @@ lib/
 - **Inputs commit on blur or Enter** (`components/form/draft-input.tsx`), so typing does not flood the history.
 - **The renderer is editor-agnostic.** `FormElementRenderer` takes `value`/`onChange` and has no store dependency, so the public form page can reuse it.
 
-## Backend integration
+## Server
 
-The planned backend (Cloudflare Workers + D1 + R2, Gemini called from a Worker, Firebase Auth verified with jose) is not in this repo. All data access already goes through one object:
+The server is a Cloudflare Worker with D1 and R2, and Firebase Auth for sign-in. [`server/README.md`](server/README.md) covers running it, putting it online and how it is built.
+
+All data access goes through one object, so screens don't know which mode they are in:
 
 ```ts
 import { api } from "@/lib/services";
-api.forms.list();            // FormsService
-api.responses.submit(...);   // ResponsesService
-api.settings.save(...);      // SettingsService
-api.auth.signInWithEmail();  // AuthService
-api.ai.stream(...);          // AiService (async iterable of stream events)
+api.forms.list();
+api.responses.submit(...);
 ```
 
-`lib/services/index.ts` wires the local implementations. To move to the real API, write HTTP implementations of the same interfaces (each file exports its interface next to the local version) and swap them in there. Screens don't change.
+`lib/services/index.ts` picks the implementations: `lib/services/http/` when `NEXT_PUBLIC_API_URL` is set, and the browser-only ones otherwise. Each service file exports its interface next to the browser-only version, and `lib/services/types.ts` holds the shapes both sides share.
 
-- **Contracts** live in `lib/services/types.ts` (`FormRecord`, `FormSummary`, `FormSettings`, `PublicForm`, `FormResponse`, `ChatStreamEvent`, `ServiceError` codes). Have the Worker return the same shapes.
-- **Auth:** replace `localAuthService` with Firebase Auth on the client. `getIdToken()` should return the Firebase ID token so the HTTP services can send it as `Authorization: Bearer`.
-- **Forms:** a form has a working copy (`pages`) and a published snapshot (`publishedPages`). `getPublic` must never return owner-only data such as webhook secrets.
-- **Responses:** file answers are stored as metadata (`{ kind: "file", name, size, type }`) until uploads go to R2. Retention is applied when listing; the Worker should do it on a schedule.
-- **Webhooks and notification emails** are saved but not sent. Delivery belongs in the Worker (it can sign payloads and avoid CORS).
-- **AI:** `api.ai.stream()` yields `{ type: "text" | "action" | "done" }` events. A Worker route can stream newline-delimited JSON from Gemini and map tool calls to `action` events (today only `addField`).
-- **Dev helpers:** the Responses tab can seed sample responses (`api.responses.seedSample`). Remove the button or hide it behind a flag in production.
+To add something to a service, extend its interface, the browser-only version, the version in `lib/services/http/` and the route in `server/src/routes/`.
 
 ## License
 

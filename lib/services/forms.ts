@@ -1,5 +1,4 @@
-import { isLayoutFieldType } from "@/lib/form/element-groups";
-import { createField, createPage } from "@/lib/form/factories";
+import { blankPages, countFields } from "@/lib/form/new-form";
 import { SAMPLE_FORM_PAGES } from "@/lib/form/sample-form";
 import { type FormPage, validateAndNormalizeForm } from "@/lib/types";
 import { localAuthService } from "./auth";
@@ -56,13 +55,6 @@ async function requireOwnedForm(id: string) {
   return { forms, form };
 }
 
-const countFields = (pages: FormPage[]) =>
-  pages.reduce(
-    (total, page) =>
-      total + page.elements.filter((el) => !isLayoutFieldType(el.type)).length,
-    0,
-  );
-
 const samePages = (a: FormPage[] | null, b: FormPage[]) =>
   !!a && JSON.stringify(a) === JSON.stringify(b);
 
@@ -81,27 +73,6 @@ export function toSummary(form: FormRecord): FormSummary {
       form.status === "published" &&
       !samePages(form.publishedPages, form.pages),
   };
-}
-
-function blankPages(title: string): FormPage[] {
-  const page = createPage(1);
-  const intro = createField("headingDescriptionGroup", 1);
-  const question = createField("text", 2);
-  return [
-    {
-      ...page,
-      elements: [
-        intro.type === "headingDescriptionGroup"
-          ? {
-              ...intro,
-              heading: title,
-              text: "Tell respondents what this form is for.",
-            }
-          : intro,
-        question,
-      ],
-    },
-  ];
 }
 
 /** Local implementation backed by localStorage. */

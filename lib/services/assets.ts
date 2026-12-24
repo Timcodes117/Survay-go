@@ -1,6 +1,7 @@
+import { kindFromMime, kindFromUrl, MAX_ASSET_BYTES } from "@/lib/assets";
 import { localAuthService } from "./auth";
 import { delay, makeId, readJson, writeJson } from "./storage";
-import { type Asset, type AssetKind, ServiceError } from "./types";
+import { type Asset, ServiceError } from "./types";
 
 /**
  * Workspace asset library. The Cloudflare version uploads to R2 (a signed
@@ -15,10 +16,10 @@ export interface AssetsService {
   remove(id: string): Promise<void>;
 }
 
-/** Largest file accepted by the library. */
-export const MAX_ASSET_BYTES = 10 * 1024 * 1024;
 /** Images up to this size are kept locally as data URLs (localStorage quota). */
 const MAX_INLINE_BYTES = 400 * 1024;
+
+export { MAX_ASSET_BYTES };
 
 const KEY = "assets";
 
@@ -28,31 +29,6 @@ async function requireUserId() {
   const user = await localAuthService.getCurrentUser();
   if (!user) throw new ServiceError("Please log in again.", "unauthenticated");
   return user.id;
-}
-
-export function kindFromMime(mime: string): AssetKind {
-  if (mime.startsWith("image/")) return "image";
-  if (mime.startsWith("video/")) return "video";
-  if (
-    mime === "application/pdf" ||
-    mime.startsWith("text/") ||
-    mime.includes("document") ||
-    mime.includes("sheet") ||
-    mime.includes("presentation") ||
-    mime.includes("msword")
-  ) {
-    return "document";
-  }
-  return "other";
-}
-
-function kindFromUrl(url: string): AssetKind {
-  const path = url.split("?")[0].toLowerCase();
-  if (/\.(png|jpe?g|gif|webp|svg|avif)$/.test(path)) return "image";
-  if (/\.(mp4|webm|mov)$/.test(path)) return "video";
-  if (/\.(pdf|docx?|xlsx?|pptx?|txt|csv)$/.test(path)) return "document";
-  if (/youtube\.com|youtu\.be|vimeo\.com/.test(url)) return "video";
-  return "image";
 }
 
 const readDataUrl = (file: File) =>

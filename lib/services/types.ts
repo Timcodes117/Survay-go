@@ -2,9 +2,8 @@ import type { FormPage } from "@/lib/types";
 import type { ElementComment } from "@/lib/types/element-comment";
 
 /**
- * Data contracts shared by the UI and the service layer. The future
- * Cloudflare API (Workers + D1) should return these shapes so the UI does
- * not change when the local implementations are swapped out.
+ * Data contracts shared by the UI, the service layer and the server
+ * (`server/`), which returns these same shapes.
  */
 
 export type FormStatus = "draft" | "published";
@@ -73,11 +72,15 @@ export interface PublicForm {
   formStyle: FormStyle;
   /** True when the owner opened the draft with `?preview=1`. */
   isPreview: boolean;
+  /** Which published version this is. Sent back with the answers. */
+  version?: number;
 }
 
-/** Uploaded files are stored as metadata until R2 uploads exist. */
+/** A file someone sent as an answer. */
 export interface FileAnswer {
   kind: "file";
+  /** Set once the file is on the server. Missing in browser-only mode. */
+  id?: string;
   name: string;
   size: number;
   type: string;
@@ -144,8 +147,8 @@ export type AssetKind = "image" | "video" | "document" | "other";
 
 /**
  * A reusable file in the workspace library. Locally, small images keep a
- * data URL so they can be previewed and used in forms; everything else is
- * metadata until R2 uploads exist (then `url` is the R2 public URL).
+ * data URL so they can be previewed and used in forms, and everything else is
+ * metadata. With the server, every file is stored and `url` is its address.
  */
 export interface Asset {
   id: string;

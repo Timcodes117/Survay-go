@@ -1,6 +1,6 @@
 import type { GoogleForm } from "@/lib/form/google-forms";
-import { localAuthService } from "./auth";
 import { SAMPLE_GOOGLE_FORMS } from "./google-forms-samples";
+import { currentUser } from "./session";
 import { delay, readJson, removeKey, writeJson } from "./storage";
 import { ServiceError } from "./types";
 
@@ -52,7 +52,7 @@ export interface ImportService {
 const connectionKey = (userId: string) => `google-connection:${userId}`;
 
 async function requireUser() {
-  const user = await localAuthService.getCurrentUser();
+  const user = await currentUser();
   if (!user) throw new ServiceError("Please log in again.", "unauthenticated");
   return user;
 }
@@ -91,7 +91,7 @@ export const localImportService: ImportService = {
   isDemo: true,
 
   async getGoogleConnection() {
-    const user = await localAuthService.getCurrentUser();
+    const user = await currentUser();
     if (!user) return null;
     return readJson<GoogleConnection | null>(connectionKey(user.id), null);
   },
