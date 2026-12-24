@@ -4,21 +4,31 @@ import { SAMPLE_FORM_PAGES } from "@/lib/form/sample-form";
 import { type FormPage, validateAndNormalizeForm } from "@/lib/types";
 import { localAuthService } from "./auth";
 import { readForms, writeForms } from "./form-store";
-import { readResponses, removeResponsesFor } from "./responses";
-import { readSettings, removeSettingsFor } from "./settings";
-import { delay, makeId } from "./storage";
+import { readPreferences } from "./preferences";
+import { readResponses, readStarts, removeResponsesFor } from "./responses";
+import {
+  DEFAULT_SETTINGS,
+  readSettings,
+  removeSettingsFor,
+  writeSettings,
+} from "./settings";
+import { delay, makeId, readJson, writeJson } from "./storage";
 import {
   type FormRecord,
   type FormSummary,
   type FormUpdate,
   type PublicForm,
   ServiceError,
+  type WorkspaceStats,
 } from "./types";
 
 export type FormTemplate = "blank" | "sample";
 
 export interface FormsService {
   list(): Promise<FormSummary[]>;
+  stats(): Promise<WorkspaceStats>;
+  /** Remembers that the form was just opened, for the Recents page. */
+  markOpened(id: string): Promise<void>;
   get(id: string): Promise<FormRecord>;
   create(input?: {
     title?: string;
@@ -66,6 +76,11 @@ const countFields = (pages: FormPage[]) =>
 const samePages = (a: FormPage[] | null, b: FormPage[]) =>
   !!a && JSON.stringify(a) === JSON.stringify(b);
 
+const OPENED_KEY = "forms:opened";
+const WEEK_MS = 7 * 86_400_000;
+
+const readOpened = () => readJson<Record<string, number>>(OPENED_KEY, {});
+
 export function toSummary(form: FormRecord): FormSummary {
   return {
     id: form.id,
@@ -80,6 +95,7 @@ export function toSummary(form: FormRecord): FormSummary {
     hasUnpublishedChanges:
       form.status === "published" &&
       !samePages(form.publishedPages, form.pages),
+    openedAt: readOpened()[form.id] ?? null,
   };
 }
 
@@ -115,6 +131,36 @@ export const localFormsService: FormsService = {
       .map(toSummary);
   },
 
+  async stats() {
+    await delay();
+    const userId = await requireUserId();
+    const mine = Object.values(readForms()).filter(
+      (form) => form.ownerId === userId,
+    );
+    const since = Date.now() - WEEK_MS;
+    let responsesThisWeek = 0;
+    let finished = 0;
+    let started = 0;
+    for (const form of mine) {
+      const responses = readResponses(form.id);
+      finished += responses.length;
+      started += readStarts(form.id);
+      responsesThisWeek += responses.filter(
+        (response) => response.submittedAt >= since,
+      ).length;
+    }
+    return {
+      liveForms: mine.filter((form) => form.status === "published").length,
+      responsesThisWeek,
+      completionRate: started ? finished / started : null,
+    };
+  },
+
+  async markOpened(id) {
+    await requireOwnedForm(id);
+    writeJson(OPENED_KEY, { ...readOpened(), [id]: Date.now() });
+  },
+
   async get(id) {
     await delay();
     const { form } = await requireOwnedForm(id);
@@ -146,6 +192,10 @@ export const localFormsService: FormsService = {
     const forms = readForms();
     forms[form.id] = form;
     writeForms(forms);
+    const { defaultFormStyle } = readPreferences(ownerId);
+    if (defaultFormStyle !== DEFAULT_SETTINGS.formStyle) {
+      writeSettings(form.id, { formStyle: defaultFormStyle });
+    }
     return clone(form);
   },
 

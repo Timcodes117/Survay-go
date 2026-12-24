@@ -24,7 +24,10 @@ interface AuthContextValue {
   }) => Promise<User>;
   signInWithGoogle: () => Promise<User>;
   signOut: () => Promise<void>;
-  updateProfile: (patch: { name?: string }) => Promise<User>;
+  updateProfile: (patch: {
+    name?: string;
+    avatarUrl?: string | null;
+  }) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -68,7 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = useCallback(() => api.auth.signInWithGoogle(), []);
   const signOut = useCallback(() => api.auth.signOut(), []);
   const updateProfile = useCallback(
-    (patch: { name?: string }) => api.auth.updateProfile(patch),
+    (patch: { name?: string; avatarUrl?: string | null }) =>
+      api.auth.updateProfile(patch),
     [],
   );
 

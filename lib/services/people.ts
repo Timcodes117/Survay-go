@@ -26,7 +26,7 @@ export interface PeopleService {
 type StoredPerson = Omit<Person, "isYou"> & { ownerId: string };
 
 const KEY = "people";
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const readAll = () => readJson<Record<string, StoredPerson>>(KEY, {});
 
@@ -185,31 +185,39 @@ export const localPeopleService: PeopleService = {
   },
 };
 
+export interface ContactRow {
+  email: string;
+  name?: string;
+  /** Line in the pasted text, from 1. */
+  line: number;
+}
+
 /** Parses "name <email>", "email, name", CSV rows or one email per line. */
-export function parseContactList(text: string) {
-  const rows: Array<{ email: string; name?: string }> = [];
-  for (const raw of text.split(/[\n;]+/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    const angle = line.match(/^(.*)<([^>]+)>$/);
-    if (angle) {
-      rows.push({
-        email: angle[2],
-        name: angle[1].replace(/["']/g, "").trim(),
-      });
-      continue;
+export function parseContactList(text: string): ContactRow[] {
+  const rows: ContactRow[] = [];
+  for (const [index, raw] of text.split("\n").entries()) {
+    const line = index + 1;
+    for (const part of raw.split(";")) {
+      const entry = part.trim();
+      if (!entry) continue;
+      const angle = entry.match(/^(.*)<([^>]+)>$/);
+      if (angle) {
+        const name = angle[1].replace(/["']/g, "").trim();
+        rows.push({ email: angle[2], name: name || undefined, line });
+        continue;
+      }
+      const cells = entry
+        .split(/[,\t]/)
+        .map((cell) => cell.trim().replace(/^"|"$/g, ""));
+      const email = cells.find((cell) => cell.includes("@"));
+      if (!email) {
+        // A header row such as "name,email" is not a mistake.
+        if (!/email/i.test(entry)) rows.push({ email: entry, line });
+        continue;
+      }
+      const name = cells.filter((cell) => cell !== email && cell).join(" ");
+      rows.push({ email, name: name || undefined, line });
     }
-    const cells = line
-      .split(/[,\t]/)
-      .map((c) => c.trim().replace(/^"|"$/g, ""));
-    const emailCell = cells.find((c) => c.includes("@"));
-    if (!emailCell) {
-      // Header rows ("name,email") and junk lines are skipped silently.
-      if (!/email/i.test(line)) rows.push({ email: line });
-      continue;
-    }
-    const name = cells.filter((c) => c !== emailCell && c).join(" ");
-    rows.push({ email: emailCell, name: name || undefined });
   }
   return rows;
 }

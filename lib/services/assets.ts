@@ -1,6 +1,12 @@
 import { localAuthService } from "./auth";
+import { readForms } from "./form-store";
 import { delay, makeId, readJson, writeJson } from "./storage";
-import { type Asset, type AssetKind, ServiceError } from "./types";
+import {
+  type Asset,
+  type AssetKind,
+  type AssetUse,
+  ServiceError,
+} from "./types";
 
 /**
  * Workspace asset library. The Cloudflare version uploads to R2 (a signed
@@ -13,12 +19,14 @@ export interface AssetsService {
   addFromUrl(input: { url: string; name?: string }): Promise<Asset>;
   rename(id: string, name: string): Promise<Asset>;
   remove(id: string): Promise<void>;
+  /** Forms that show this asset, to warn before deleting it. */
+  usage(id: string): Promise<AssetUse[]>;
 }
 
 /** Largest file accepted by the library. */
 export const MAX_ASSET_BYTES = 10 * 1024 * 1024;
-/** Images up to this size are kept locally as data URLs (localStorage quota). */
-const MAX_INLINE_BYTES = 400 * 1024;
+/** Largest image. They are kept as data URLs until R2 uploads exist. */
+export const MAX_IMAGE_BYTES = 400 * 1024;
 
 const KEY = "assets";
 
@@ -63,6 +71,16 @@ const readDataUrl = (file: File) =>
     reader.readAsDataURL(file);
   });
 
+/** Pixel size of an image, or nothing if the browser can't read it. */
+const imageSize = (src: string) =>
+  new Promise<{ width?: number; height?: number }>((resolve) => {
+    const image = new Image();
+    image.onload = () =>
+      resolve({ width: image.naturalWidth, height: image.naturalHeight });
+    image.onerror = () => resolve({});
+    image.src = src;
+  });
+
 function save(asset: Asset) {
   const all = readAll();
   all[asset.id] = asset;
@@ -98,13 +116,13 @@ export const localAssetsService: AssetsService = {
   async upload(file) {
     const ownerId = await requireUserId();
     if (file.size > MAX_ASSET_BYTES) {
-      throw new ServiceError(`${file.name} is larger than 10 MB.`, "invalid");
+      throw new ServiceError("Too big. Keep files under 10 MB.", "invalid");
     }
     const kind = kindFromMime(file.type);
-    const url =
-      kind === "image" && file.size <= MAX_INLINE_BYTES
-        ? await readDataUrl(file)
-        : null;
+    if (kind === "image" && file.size > MAX_IMAGE_BYTES) {
+      throw new ServiceError("Too big. Keep images under 400 KB.", "invalid");
+    }
+    const url = kind === "image" ? await readDataUrl(file) : null;
     await delay(300);
     return save({
       id: makeId("ast"),
@@ -114,8 +132,24 @@ export const localAssetsService: AssetsService = {
       mimeType: file.type || "application/octet-stream",
       size: file.size,
       url,
+      ...(url ? await imageSize(url) : {}),
       createdAt: Date.now(),
     });
+  },
+
+  async usage(id) {
+    const asset = await requireOwned(id);
+    const { url } = asset;
+    if (!url) return [];
+    const needle = JSON.stringify(url);
+    return Object.values(readForms())
+      .filter(
+        (form) =>
+          form.ownerId === asset.ownerId &&
+          (JSON.stringify(form.pages).includes(needle) ||
+            JSON.stringify(form.publishedPages).includes(needle)),
+      )
+      .map(({ id: formId, title, status }) => ({ formId, title, status }));
   },
 
   async addFromUrl({ url, name }) {
@@ -125,13 +159,13 @@ export const localAssetsService: AssetsService = {
       parsed = new URL(url.trim());
     } catch {
       throw new ServiceError(
-        "Enter a full URL starting with https://",
+        "Use a full address that starts with https://",
         "invalid",
       );
     }
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       throw new ServiceError(
-        "Enter a full URL starting with https://",
+        "Use a full address that starts with https://",
         "invalid",
       );
     }

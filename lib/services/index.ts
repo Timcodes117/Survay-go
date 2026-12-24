@@ -11,9 +11,18 @@ import { type AssetsService, localAssetsService } from "./assets";
 import { type AuthService, localAuthService } from "./auth";
 import { type FormsService, localFormsService } from "./forms";
 import { type ImportService, localImportService } from "./imports";
+import {
+  localNotificationsService,
+  type NotificationsService,
+} from "./notifications";
 import { localPeopleService, type PeopleService } from "./people";
 import { localPlannerService, type PlannerService } from "./planner";
+import {
+  localPreferencesService,
+  type PreferencesService,
+} from "./preferences";
 import { localResponsesService, type ResponsesService } from "./responses";
+import { localSearchService, type SearchService } from "./search";
 import { localSettingsService, type SettingsService } from "./settings";
 
 export const api: {
@@ -26,6 +35,9 @@ export const api: {
   assets: AssetsService;
   people: PeopleService;
   imports: ImportService;
+  preferences: PreferencesService;
+  notifications: NotificationsService;
+  search: SearchService;
 } = {
   auth: localAuthService,
   forms: localFormsService,
@@ -36,6 +48,9 @@ export const api: {
   assets: localAssetsService,
   people: localPeopleService,
   imports: localImportService,
+  preferences: localPreferencesService,
+  notifications: localNotificationsService,
+  search: localSearchService,
 };
 
 export * from "./types";

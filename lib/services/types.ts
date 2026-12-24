@@ -37,6 +37,16 @@ export interface FormSummary {
   fieldCount: number;
   responseCount: number;
   hasUnpublishedChanges: boolean;
+  /** When the signed-in person last opened it. Null if never. */
+  openedAt: number | null;
+}
+
+/** The numbers across the top of the dashboard. */
+export interface WorkspaceStats {
+  liveForms: number;
+  responsesThisWeek: number;
+  /** 0 to 1. Null until someone has started a form. */
+  completionRate: number | null;
 }
 
 export type FormUpdate = Partial<
@@ -103,6 +113,59 @@ export interface User {
   createdAt: number;
 }
 
+/** A device the account is signed in on. */
+export interface AuthSession {
+  id: string;
+  /** "This computer", "Phone". */
+  device: string;
+  /** "Chrome on Mac". */
+  client: string;
+  lastActiveAt: number;
+  current: boolean;
+}
+
+/** Account-wide choices. Theme and reduced motion stay on the device. */
+export interface UserPreferences {
+  defaultFormStyle: FormStyle;
+  /** How often to email a summary of new responses. */
+  responseSummary: "daily" | "weekly" | "off";
+  emailComments: boolean;
+  emailDeliveryProblems: boolean;
+}
+
+export type NotificationKind = "responses" | "comment" | "webhook" | "invite";
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind;
+  /** Bold lead-in: "14 new responses", "Grace". */
+  lead: string;
+  /** Rest of the sentence: "on Event sign-up". */
+  text: string;
+  /** Page to open, inside the app. */
+  href: string;
+  createdAt: number;
+  read: boolean;
+}
+
+export interface SearchResults {
+  forms: Array<{
+    id: string;
+    title: string;
+    status: FormStatus;
+    responseCount: number;
+  }>;
+  questions: Array<{
+    id: string;
+    formId: string;
+    formTitle: string;
+    title: string;
+    type: string;
+  }>;
+  assets: Array<{ id: string; name: string; size: number }>;
+  people: Array<{ id: string; name: string; email: string }>;
+}
+
 export type ChatRole = "user" | "assistant";
 
 export interface ChatMessage {
@@ -156,7 +219,17 @@ export interface Asset {
   size: number;
   /** Usable URL (data URL locally, R2 URL later). Null when not stored. */
   url: string | null;
+  /** Pixel size of images, when known. */
+  width?: number;
+  height?: number;
   createdAt: number;
+}
+
+/** A form that shows an asset. */
+export interface AssetUse {
+  formId: string;
+  title: string;
+  status: FormStatus;
 }
 
 export type PersonRole = "owner" | "editor" | "viewer" | "contact";

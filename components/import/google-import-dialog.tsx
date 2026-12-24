@@ -1,42 +1,33 @@
 "use client";
 
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Ban,
   Check,
-  CheckCircle2,
-  ClipboardList,
-  Info,
-  Link2,
+  CircleAlert,
   Loader2,
-  RotateCw,
-  Search,
-  ShieldCheck,
-  Sparkles,
-  Undo2,
-  Wand2,
+  RefreshCw,
 } from "lucide-react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   type FormEvent,
+  type ReactNode,
   useCallback,
   useEffect,
-  useMemo,
+  useId,
+  useRef,
   useState,
 } from "react";
-import { AuthError, GoogleButton } from "@/components/auth/google-button";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Chip } from "@/components/ui/chip";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Field, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { OptionMark, OptionRow } from "@/components/ui/option-row";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
   SelectContent,
@@ -45,19 +36,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ELEMENT_ICON_BY_TYPE } from "@/lib/form/element-icons";
 import {
   buildImportPages,
   countImportedQuestions,
   defaultSelection,
   type ImportDraft,
   type ImportItem,
-  type ImportItemStatus,
   type ImportSelection,
   mapGoogleForm,
   parseGoogleFormLink,
 } from "@/lib/form/google-forms";
-import { timeAgo } from "@/lib/format";
+import { plural, timeAgo } from "@/lib/format";
 import { api, errorMessage, ServiceError } from "@/lib/services";
 import type {
   GoogleConnection,
@@ -70,8 +59,10 @@ import { cn } from "@/lib/utils";
 export type ImportTarget =
   | {
       mode: "new";
-      /** Called with the pages and title; returns once the form is created. */
-      onCreate: (input: { title: string; pages: FormPage[] }) => Promise<void>;
+      onCreate: (input: {
+        title: string;
+        pages: FormPage[];
+      }) => Promise<{ id: string }>;
     }
   | {
       mode: "into-form";
@@ -80,331 +71,315 @@ export type ImportTarget =
       onUndo: () => void;
     };
 
-type Step = "connect" | "choose" | "loading" | "review" | "importing" | "done";
+type Step =
+  | "checking"
+  | "connect"
+  | "expired"
+  | "choose"
+  | "reading"
+  | "failed"
+  | "review"
+  | "done";
 
-interface DoneSummary {
+interface Done {
+  title: string;
   questions: number;
   pages: number;
-  skipped: number;
+  skipped: string[];
+  /** Set when a new form was created. */
+  formId?: string;
 }
 
-export function GoogleFormsGlyph({ className }: { className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-        className,
-      )}
-    >
-      <ClipboardList className="size-1/2" />
-    </span>
-  );
-}
+const PROMISES = [
+  "Questions, sections and descriptions come across.",
+  "Anything that doesn’t fit is flagged before you import.",
+  "Your Google form and its responses are never changed.",
+];
 
-const STATUS_META: Record<
-  ImportItemStatus,
-  { label: string; icon: typeof Check; className: string }
-> = {
-  ready: {
-    label: "Ready",
-    icon: Check,
-    className:
-      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-  },
-  adapted: {
-    label: "Adapted",
-    icon: Wand2,
-    className: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
-  },
-  attention: {
-    label: "Needs a look",
-    icon: AlertCircle,
-    className:
-      "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-  },
-  unsupported: {
-    label: "Can't import",
-    icon: Ban,
-    className: "bg-muted text-muted-foreground",
-  },
-};
+const GoogleLogo = ({ size = 16 }: { size?: number }) => (
+  <Image src="/brand/google.svg" alt="" width={size} height={size} />
+);
 
-function StatusPill({
-  status,
-  count,
+/** Title row. Phones get a back arrow in place of the Google tile. */
+function Header({
+  title = "Import from Google Forms",
+  subtitle,
+  onBack,
+  backEverywhere,
+  aside,
 }: {
-  status: ImportItemStatus;
-  count?: number;
+  title?: string;
+  subtitle: string;
+  onBack: () => void;
+  backEverywhere?: boolean;
+  aside?: ReactNode;
 }) {
-  const meta = STATUS_META[status];
-  const Icon = meta.icon;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        meta.className,
+    <div className="flex shrink-0 items-center gap-2 border-b px-3 py-3 sm:items-start sm:gap-3.5 sm:border-0 sm:px-6 sm:pt-[22px] sm:pb-0">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Back"
+        onClick={onBack}
+        className={cn("max-sm:size-9", !backEverywhere && "sm:hidden")}
+      >
+        <ArrowLeft />
+      </Button>
+      {backEverywhere ? null : (
+        <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-muted sm:grid">
+          <GoogleLogo size={20} />
+        </span>
       )}
-    >
-      <Icon className="size-3" />
-      {count !== undefined ? `${count} ` : ""}
-      {count !== undefined ? meta.label.toLowerCase() : meta.label}
-    </span>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Steps
-// ---------------------------------------------------------------------------
-
-function ConnectStep({
-  connecting,
-  error,
-  onConnect,
-}: {
-  connecting: boolean;
-  error: string | null;
-  onConnect: () => void;
-}) {
-  const points = [
-    {
-      icon: ClipboardList,
-      text: "Questions, sections and descriptions come across.",
-    },
-    {
-      icon: Sparkles,
-      text: "Anything that doesn't fit is flagged before you import.",
-    },
-    {
-      icon: ShieldCheck,
-      text: "Your Google form and its responses are never changed.",
-    },
-  ];
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-col items-center gap-3 pt-2 text-center">
-        <GoogleFormsGlyph className="size-14" />
-        <DialogHeader className="items-center text-center">
-          <DialogTitle>Import from Google Forms</DialogTitle>
-          <DialogDescription>
-            Connect your Google account so Survay Go can read the forms you
-            pick.
-          </DialogDescription>
-        </DialogHeader>
+      <div className="min-w-0 flex-1 sm:pr-10">
+        <DialogTitle className="truncate text-[15px] max-sm:text-[15px] max-sm:tracking-normal sm:text-lg">
+          {title}
+        </DialogTitle>
+        <p className="mt-[3px] text-[13px] text-muted-foreground max-sm:hidden">
+          {subtitle}
+        </p>
       </div>
-      <ul className="space-y-2.5 rounded-xl bg-muted/60 p-4">
-        {points.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-start gap-2.5 text-sm">
-            <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            {text}
-          </li>
-        ))}
-      </ul>
-      <AuthError message={error} />
-      <GoogleButton
-        onClick={onConnect}
-        loading={connecting}
-        disabled={connecting}
-      />
-      <p className="text-center text-xs text-muted-foreground">
-        We only ask to view the forms you choose. Disconnect anytime in Account
-        settings.
-      </p>
+      {aside}
+    </div>
+  );
+}
+
+function Footer({ note, children }: { note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t px-6 py-4 max-sm:border-0 max-sm:px-5 max-sm:pb-7">
+      <span className="text-[13px] text-muted-foreground">{note}</span>
+      <div className="flex gap-2 max-sm:w-full max-sm:flex-col-reverse max-sm:[&>button]:h-[50px] max-sm:[&>button]:rounded-xl max-sm:[&>button]:text-[15px]">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Account({ email, onSwitch }: { email: string; onSwitch: () => void }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5 text-[13px]">
+      <span className="size-1.5 shrink-0 rounded-full bg-success" />
+      <span className="min-w-0 flex-1 truncate">
+        Connected as <b className="font-semibold">{email}</b>
+      </span>
+      <button
+        type="button"
+        onClick={onSwitch}
+        className="rounded font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/60"
+      >
+        Switch
+      </button>
     </div>
   );
 }
 
 function ChooseStep({
   connection,
-  forms,
-  formsError,
-  fetchError,
-  onRetryList,
-  onSwitchAccount,
+  onSwitch,
   onPick,
+  onCancel,
 }: {
   connection: GoogleConnection;
-  forms: GoogleFormListItem[] | null;
-  formsError: string | null;
-  fetchError: string | null;
-  onRetryList: () => void;
-  onSwitchAccount: () => void;
+  onSwitch: () => void;
   onPick: (formId: string, title?: string) => void;
+  onCancel: () => void;
 }) {
+  const [forms, setForms] = useState<GoogleFormListItem[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [link, setLink] = useState("");
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const linkRef = useRef<HTMLInputElement>(null);
+  const formId = useId();
 
-  const submitLink = (event: FormEvent) => {
+  const load = useCallback(() => {
+    setForms(null);
+    setListError(null);
+    api.imports.listGoogleForms().then(setForms, (error) => {
+      setListError(errorMessage(error));
+    });
+  }, []);
+  useEffect(() => load(), [load]);
+
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const parsed = parseGoogleFormLink(link);
-    if (!parsed.ok) {
-      setLinkError(parsed.message);
+    if (link.trim()) {
+      const parsed = parseGoogleFormLink(link);
+      if (parsed.ok) onPick(parsed.formId);
+      else setLinkError(parsed.message);
       return;
     }
-    setLinkError(null);
-    onPick(parsed.formId);
+    const form = forms?.find((item) => item.formId === picked);
+    if (form) onPick(form.formId, form.title);
   };
 
   const needle = query.trim().toLowerCase();
-  const visible = forms?.filter(
-    (f) => !needle || f.title.toLowerCase().includes(needle),
+  const visible = forms?.filter((form) =>
+    form.title.toLowerCase().includes(needle),
   );
+  // An empty account hides the link field until it is asked for.
+  const [wantsLink, setWantsLink] = useState(false);
+  if (forms?.length === 0 && !wantsLink) {
+    return (
+      <>
+        <div className="px-5 pt-5 sm:px-6">
+          <Account email={connection.email} onSwitch={onSwitch} />
+        </div>
+        <EmptyState
+          illustration="empty-search"
+          title="No forms in this account"
+          className="px-6 pt-4 pb-8"
+          actions={
+            <>
+              <Button variant="outline" onClick={onSwitch}>
+                Switch account
+              </Button>
+              <Button variant="outline" onClick={() => setWantsLink(true)}>
+                Paste a link
+              </Button>
+            </>
+          }
+        >
+          Try another Google account, or paste a link to a form someone shared
+          with you.
+        </EmptyState>
+        <Footer>
+          <Button variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        </Footer>
+      </>
+    );
+  }
 
   return (
-    <div className="space-y-5">
-      <DialogHeader>
-        <DialogTitle>Choose a Google form</DialogTitle>
-        <DialogDescription>
-          Paste a link or pick one of your forms. You'll review everything
-          before it's added.
-        </DialogDescription>
-      </DialogHeader>
-
-      <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-background text-sm font-semibold">
-            {connection.name.charAt(0).toUpperCase()}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{connection.email}</p>
-            <p className="text-xs text-muted-foreground">
-              Google account connected
-            </p>
-          </div>
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="rounded-full"
-          onClick={onSwitchAccount}
+    <>
+      <form
+        id={formId}
+        onSubmit={submit}
+        className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6"
+      >
+        <Account email={connection.email} onSwitch={onSwitch} />
+        <Field
+          label="Paste a form link"
+          error={linkError}
+          className="mt-[18px]"
         >
-          Switch
-        </Button>
-      </div>
-
-      {fetchError ? <AuthError message={fetchError} /> : null}
-
-      <form onSubmit={submitLink} className="space-y-2">
-        <Label htmlFor="google-form-link">Paste a form link</Label>
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Link2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="google-form-link"
-              value={link}
-              onChange={(e) => {
-                setLink(e.target.value);
-                if (linkError) setLinkError(null);
-              }}
-              placeholder="https://docs.google.com/forms/d/…/edit"
-              className="pl-9"
-              aria-invalid={!!linkError}
-              aria-describedby="google-form-link-help"
-            />
-          </div>
-          <Button
-            type="submit"
-            className="rounded-full !text-white"
-            disabled={!link.trim()}
-          >
-            Continue
-          </Button>
-        </div>
-        <p
-          id="google-form-link-help"
-          className={cn(
-            "text-xs",
-            linkError ? "text-destructive" : "text-muted-foreground",
-          )}
-        >
-          {linkError ??
-            "Copy it from the Google Forms editor. It ends in /edit."}
-        </p>
-      </form>
-
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <div className="h-px flex-1 bg-border" />
-        or pick one of your forms
-        <div className="h-px flex-1 bg-border" />
-      </div>
-
-      <div className="space-y-2">
-        {forms && forms.length > 4 ? (
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search your forms"
-              aria-label="Search your Google forms"
-              className="pl-9"
-            />
-          </div>
-        ) : null}
-        <div className="max-h-64 space-y-1 overflow-y-auto">
-          {formsError ? (
-            <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
-              <p>{formsError}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-full"
-                onClick={onRetryList}
-              >
-                <RotateCw size={14} /> Try again
+          <Input
+            ref={linkRef}
+            value={link}
+            className="text-sm max-sm:h-12 max-sm:text-base"
+            placeholder="https://docs.google.com/forms/…"
+            onChange={(event) => {
+              setLink(event.target.value);
+              setLinkError(null);
+              if (event.target.value) setPicked(null);
+            }}
+          />
+        </Field>
+        {forms?.length === 0 ? null : listError ? (
+          <Banner
+            kind="bad"
+            className="mt-5"
+            action={
+              <Button variant="outline" size="sm" onClick={load}>
+                Try again
               </Button>
-            </div>
-          ) : !visible ? (
-            Array.from({ length: 3 }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
-              <div key={i} className="flex items-center gap-3 p-2">
-                <Skeleton className="size-9 rounded-lg" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-3.5 w-1/2" />
-                  <Skeleton className="h-3 w-1/3" />
-                </div>
-              </div>
-            ))
-          ) : visible.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              {needle
-                ? `No forms match “${query}”.`
-                : "No forms in this Google account yet."}
+            }
+          >
+            {listError}
+          </Banner>
+        ) : !visible ? (
+          <>
+            <p className="mt-5 mb-3 flex items-center gap-2 text-[13px] text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin" />
+              Looking through your Google Forms…
             </p>
-          ) : (
-            visible.map((form) => (
-              <button
-                key={form.formId}
-                type="button"
-                onClick={() => onPick(form.formId, form.title)}
-                className="group flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-              >
-                <GoogleFormsGlyph className="size-9 rounded-lg" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium group-hover:font-semibold">
-                    {form.title}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {form.questionCount} question
-                    {form.questionCount === 1 ? "" : "s"} · edited{" "}
-                    {timeAgo(form.updatedAt)}
-                  </p>
+            <div className="flex flex-col gap-1.5">
+              {[190, 150, 210].map((width) => (
+                <div
+                  key={width}
+                  className="flex min-h-14 items-center gap-3 rounded-xl bg-muted px-4"
+                >
+                  <Skeleton className="size-[18px] rounded-full" />
+                  <span>
+                    <Skeleton className="h-3" style={{ width }} />
+                    <Skeleton className="mt-2 h-[9px] w-[120px]" />
+                  </span>
                 </div>
-                <ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              </button>
-            ))
-          )}
-        </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="my-4 flex items-center gap-3 text-xs text-subtle">
+              <span className="h-px flex-1 bg-border" />
+              or pick one from your Drive
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            {(forms?.length ?? 0) > 6 ? (
+              <SearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder="Search your Google Forms"
+                className="mb-2"
+              />
+            ) : null}
+            <div className="flex max-h-[300px] flex-col gap-1.5 overflow-y-auto p-0.5 max-sm:max-h-none max-sm:gap-2">
+              {visible.map((form) => (
+                <OptionRow
+                  key={form.formId}
+                  type="radio"
+                  name="google-form"
+                  checked={picked === form.formId}
+                  onChange={() => {
+                    setPicked(form.formId);
+                    setLink("");
+                    setLinkError(null);
+                  }}
+                  className="min-h-14 max-sm:min-h-16"
+                >
+                  <span className="block truncate text-sm font-semibold max-sm:text-[15px]">
+                    {form.title}
+                  </span>
+                  <span className="block text-[13px] font-normal text-muted-foreground">
+                    {plural(form.questionCount, "question")} · edited{" "}
+                    {timeAgo(form.updatedAt)}
+                  </span>
+                </OptionRow>
+              ))}
+              {visible.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  No forms match “{query}”
+                </p>
+              ) : null}
+            </div>
+          </>
+        )}
         {api.imports.isDemo ? (
-          <p className="text-xs text-muted-foreground">
-            Demo: these are sample forms until Google sign-in is wired to the
-            backend. Any form link opens a sample too.
+          <p className="mt-4 text-xs text-muted-foreground">
+            These are sample forms until Google sign-in is switched on.
           </p>
         ) : null}
-      </div>
-    </div>
+      </form>
+      <Footer note="Read-only access. Nothing changes in Google.">
+        <Button variant="ghost" className="max-sm:hidden" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          form={formId}
+          disabled={!link.trim() && picked === null}
+        >
+          Review questions <ArrowRight />
+        </Button>
+      </Footer>
+    </>
   );
 }
+
+const needsLook = (item: ImportItem) =>
+  item.status === "attention" || item.status === "unsupported";
 
 function ItemRow({
   item,
@@ -416,266 +391,225 @@ function ItemRow({
   onChange: (choice: string | null) => void;
 }) {
   const included = choice !== null;
+  const impossible = item.conversions.length === 0;
   const conversion =
-    item.conversions.find((c) => c.id === choice) ?? item.conversions[0];
-  const Icon = conversion ? ELEMENT_ICON_BY_TYPE[conversion.fieldType] : Ban;
-  const disabled = item.conversions.length === 0;
-  const checkboxId = `import-item-${item.key}`;
+    item.conversions.find(({ id }) => id === choice) ?? item.conversions[0];
+  const flagged = needsLook(item);
 
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-lg px-2 py-2.5",
-        item.status === "attention" &&
-          included &&
-          "bg-amber-50 dark:bg-amber-950/30",
-        !included && "opacity-60",
+        "py-2.5 text-sm",
+        flagged
+          ? "my-2 rounded-xl bg-warn-soft px-3 py-3"
+          : "border-b last:border-0",
       )}
     >
-      <input
-        id={checkboxId}
-        type="checkbox"
-        className="mt-1 size-4 shrink-0 accent-foreground"
-        checked={included}
-        disabled={disabled}
-        onChange={(e) =>
-          onChange(e.target.checked ? (item.conversions[0]?.id ?? null) : null)
-        }
-        aria-label={`Import “${item.title}”`}
-      />
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <label
-            htmlFor={checkboxId}
-            className="min-w-0 flex-1 truncate text-sm font-medium"
+      <div className="grid grid-cols-[18px_1fr] items-center gap-x-3 gap-y-1 sm:grid-cols-[18px_1fr_130px_14px_140px]">
+        <label
+          className={cn(
+            "contents",
+            impossible ? "cursor-not-allowed" : "cursor-pointer",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={included}
+            disabled={impossible}
+            onChange={(event) =>
+              onChange(
+                event.target.checked ? (item.conversions[0]?.id ?? null) : null,
+              )
+            }
+            className="peer sr-only"
+          />
+          <OptionMark
+            type="checkbox"
+            checked={included}
+            className="peer-focus-visible:ring-2 peer-focus-visible:ring-ring/60 peer-focus-visible:ring-offset-2 peer-disabled:opacity-45"
+          />
+          <span
+            className={cn(
+              "min-w-0 font-medium max-sm:text-[15px] max-sm:font-semibold",
+              !included && "text-muted-foreground",
+            )}
           >
             {item.title}
-          </label>
-          {item.status !== "ready" ? <StatusPill status={item.status} /> : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span>{item.sourceType}</span>
-          <ArrowRight className="size-3" />
-          {item.conversions.length > 1 && included ? (
-            <Select
-              value={choice ?? undefined}
-              onValueChange={(value) => onChange(value)}
-            >
+          </span>
+        </label>
+        <span className="flex flex-wrap items-center gap-1.5 text-[13px] max-sm:col-start-2 sm:contents">
+          <span className="text-muted-foreground">{item.sourceType}</span>
+          <ArrowRight className="size-3 text-subtle sm:size-3.5" />
+          {impossible ? (
+            <Chip className="justify-self-start bg-card">Skipped</Chip>
+          ) : included && item.conversions.length > 1 ? (
+            <Select value={choice ?? undefined} onValueChange={onChange}>
               <SelectTrigger
                 size="sm"
-                className="h-7 data-[size=sm]:h-7 gap-1.5 rounded-full border-none bg-muted px-2.5 text-xs font-semibold text-foreground shadow-none"
                 aria-label={`Import “${item.title}” as`}
+                className={cn(
+                  "sm:w-full",
+                  flagged &&
+                    "bg-card inset-ring inset-ring-border-strong hover:bg-muted",
+                )}
               >
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                {item.conversions.map((c) => (
-                  <SelectItem key={c.id} value={c.id} className="text-xs">
-                    {c.label}
+              <SelectContent align="end">
+                {item.conversions.map((option) => (
+                  <SelectItem key={option.id} value={option.id}>
+                    {option.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground">
-              <Icon className="size-3" />
-              {disabled ? "Skipped" : conversion?.label}
-            </span>
+            <Chip
+              tone={included && item.status === "adapted" ? "blue" : "neutral"}
+              className="justify-self-start"
+            >
+              {included ? conversion?.label : "Skipped"}
+            </Chip>
           )}
-        </div>
-        {item.notes.map((note) => (
-          <p key={note} className="text-xs text-muted-foreground">
-            {note}
-          </p>
-        ))}
+        </span>
       </div>
+      {item.notes.map((note) => (
+        <p
+          key={note}
+          className={cn(
+            "mt-2 ml-[30px] flex gap-1.5 text-[13px]",
+            flagged ? "text-warn" : "text-muted-foreground",
+          )}
+        >
+          {flagged ? (
+            <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+          ) : null}
+          {note}
+        </p>
+      ))}
     </div>
   );
 }
 
+const PLACEMENTS = [
+  {
+    value: "append",
+    label: "Add as new pages",
+    hint: (pages: number) => `After your ${plural(pages, "current page")}`,
+  },
+  {
+    value: "replace",
+    label: "Replace this form",
+    hint: () => "Swaps out every page. You can undo.",
+  },
+] as const;
+
 function ReviewStep({
   draft,
   target,
-  title,
-  setTitle,
-  selection,
-  setSelection,
-  addEmail,
-  setAddEmail,
-  how,
-  setHow,
+  onCancel,
+  onImport,
 }: {
   draft: ImportDraft;
   target: ImportTarget;
-  title: string;
-  setTitle: (title: string) => void;
-  selection: ImportSelection;
-  setSelection: (next: ImportSelection) => void;
-  addEmail: boolean;
-  setAddEmail: (value: boolean) => void;
-  how: "append" | "replace";
-  setHow: (value: "append" | "replace") => void;
+  onCancel: () => void;
+  onImport: (input: {
+    title: string;
+    pages: FormPage[];
+    how: "append" | "replace";
+    questions: number;
+    skipped: string[];
+  }) => Promise<void>;
 }) {
-  const [filter, setFilter] = useState<"all" | "attention">("all");
-  const counts = useMemo(() => {
-    const c: Record<ImportItemStatus, number> = {
-      ready: 0,
-      adapted: 0,
-      attention: 0,
-      unsupported: 0,
-    };
-    for (const item of draft.items) c[item.status] += 1;
-    return c;
-  }, [draft]);
-  const needsLook = counts.attention + counts.unsupported;
-  const visible = draft.items.filter(
-    (item) =>
-      filter === "all" ||
-      item.status === "attention" ||
-      item.status === "unsupported",
+  const [selection, setSelection] = useState<ImportSelection>(() =>
+    defaultSelection(draft),
   );
+  const [title, setTitle] = useState(draft.title);
+  const [addEmail, setAddEmail] = useState(draft.collectsEmail);
+  const [how, setHow] = useState<"append" | "replace">("append");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const withEmail = draft.collectsEmail && addEmail;
+  const questions =
+    countImportedQuestions(draft, selection) + (withEmail ? 1 : 0);
+  const skipped = draft.items.filter((item) => !selection[item.key]);
+
+  const submit = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await onImport({
+        title: title.trim() || draft.title,
+        pages: buildImportPages(draft, selection, {
+          addEmailQuestion: withEmail,
+        }),
+        how,
+        questions,
+        skipped: skipped.map((item) => item.title),
+      });
+    } catch (err) {
+      setError(errorMessage(err));
+      setSaving(false);
+    }
+  };
 
   return (
-    <div className="flex min-h-0 flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>Review the import</DialogTitle>
-        <DialogDescription>
-          Check how each item comes across. Nothing is saved until you import.
-        </DialogDescription>
-      </DialogHeader>
-
-      {target.mode === "new" ? (
-        <div className="space-y-1.5">
-          <Label htmlFor="import-title">Form name</Label>
-          <Input
-            id="import-title"
-            value={title}
-            maxLength={120}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {(
-            [
-              [
-                "append",
-                "Add as new pages",
-                `After your ${target.pageCount} current page${target.pageCount === 1 ? "" : "s"}`,
-              ],
-              [
-                "replace",
-                "Replace this form",
-                "Swap out every page. You can undo.",
-              ],
-            ] as const
-          ).map(([value, label, hint]) => (
-            <label
-              key={value}
-              className={cn(
-                "cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                how === value ? "bg-muted" : "hover:bg-muted/50",
-              )}
-            >
-              <input
+    <>
+      <div className="min-h-0 overflow-y-auto border-t px-5 pt-4 pb-4 max-sm:border-0 sm:px-6">
+        {target.mode === "new" ? (
+          <Field label="Form name">
+            <Input
+              value={title}
+              maxLength={120}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </Field>
+        ) : (
+          <div className="grid gap-2 p-0.5 sm:grid-cols-2">
+            {PLACEMENTS.map((option) => (
+              <OptionRow
+                key={option.value}
                 type="radio"
                 name="import-placement"
-                value={value}
-                checked={how === value}
-                onChange={() => setHow(value)}
-                className="sr-only"
-              />
-              <span
-                className={cn(
-                  "block text-sm",
-                  how === value ? "font-semibold" : "font-medium",
-                )}
+                checked={how === option.value}
+                onChange={() => setHow(option.value)}
               >
-                {label}
-              </span>
-              <span className="block text-xs text-muted-foreground">
-                {hint}
-              </span>
-            </label>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(["ready", "adapted", "attention", "unsupported"] as const).map(
-          (status) =>
-            counts[status] ? (
-              <StatusPill key={status} status={status} count={counts[status]} />
-            ) : null,
+                <span className="block text-sm font-semibold">
+                  {option.label}
+                </span>
+                <span className="block text-[13px] font-normal text-muted-foreground">
+                  {option.hint(target.pageCount)}
+                </span>
+              </OptionRow>
+            ))}
+          </div>
         )}
-      </div>
-
-      {draft.formNotes.length || draft.collectsEmail ? (
-        <div className="space-y-2 rounded-xl bg-muted/60 p-3 text-xs">
-          {draft.formNotes.map((note) => (
-            <p
-              key={note}
-              className="flex items-start gap-2 text-muted-foreground"
-            >
-              <Info className="mt-px size-3.5 shrink-0" />
-              {note}
-            </p>
-          ))}
-          {draft.collectsEmail ? (
-            <label className="flex items-start gap-2 font-medium">
-              <input
-                type="checkbox"
-                className="mt-px size-3.5 accent-foreground"
-                checked={addEmail}
-                onChange={(e) => setAddEmail(e.target.checked)}
-              />
-              Google collected respondents' emails. Add an Email question at the
-              start.
-            </label>
-          ) : null}
-        </div>
-      ) : null}
-
-      {needsLook ? (
-        <div
-          className="flex gap-1 text-sm"
-          role="tablist"
-          aria-label="Filter items"
-        >
-          {(
-            [
-              ["all", `All items (${draft.items.length})`],
-              ["attention", `Needs a look (${needsLook})`],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                "rounded-full px-3 py-1 transition-colors",
-                filter === value
-                  ? "bg-muted font-semibold"
-                  : "text-muted-foreground hover:bg-muted/50",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="-mx-2 max-h-[38vh] min-h-0 overflow-y-auto px-2">
+        {draft.collectsEmail ? (
+          <OptionRow
+            type="checkbox"
+            checked={addEmail}
+            onChange={setAddEmail}
+            className="mt-2 text-sm"
+          >
+            <span className="font-medium">
+              Google collected emails. Ask for one at the start.
+            </span>
+          </OptionRow>
+        ) : null}
+        {draft.formNotes.map((note) => (
+          <Banner key={note} className="mt-2 text-[13px]">
+            {note}
+          </Banner>
+        ))}
         {draft.sections.map((section, index) => {
-          const items = visible.filter((item) => item.section === index);
-          if (items.length === 0) return null;
+          const items = draft.items.filter((item) => item.section === index);
+          if (!items.length) return null;
           return (
-            <section key={`${index}-${section.title}`} className="pb-2">
-              <p className="sticky top-0 z-10 bg-background py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <section key={`${index}-${section.title}`}>
+              <h3 className="pt-4 pb-2 text-xs font-medium text-muted-foreground">
                 Page {index + 1} · {section.title}
-              </p>
+              </h3>
               {items.map((item) => (
                 <ItemRow
                   key={item.key}
@@ -689,20 +623,28 @@ function ReviewStep({
             </section>
           );
         })}
-        {visible.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Nothing needs a look. Everything imports as is.
-          </p>
-        ) : null}
+        <FieldError>{error}</FieldError>
       </div>
-    </div>
+      <Footer
+        note={`${draft.items.length - skipped.length} of ${draft.items.length} selected`}
+      >
+        <Button variant="ghost" className="max-sm:hidden" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button
+          disabled={questions === 0 || saving}
+          onClick={() => void submit()}
+        >
+          {saving ? <Loader2 className="animate-spin" /> : null}
+          {target.mode === "new" ? "Create form with" : "Add"}{" "}
+          {plural(questions, "question")}
+        </Button>
+      </Footer>
+    </>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Dialog
-// ---------------------------------------------------------------------------
-
+/** Step-by-step Google Forms import. A full screen on phones. */
 export function GoogleImportDialog({
   open,
   onOpenChange,
@@ -712,68 +654,50 @@ export function GoogleImportDialog({
   onOpenChange: (open: boolean) => void;
   target: ImportTarget;
 }) {
-  const [step, setStep] = useState<Step>("connect");
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("checking");
   const [connection, setConnection] = useState<GoogleConnection | null>(null);
   const [connecting, setConnecting] = useState(false);
-  const [connectError, setConnectError] = useState<string | null>(null);
-  const [forms, setForms] = useState<GoogleFormListItem[] | null>(null);
-  const [formsError, setFormsError] = useState<string | null>(null);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const [loadingTitle, setLoadingTitle] = useState<string | undefined>();
+  const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{ id: string; title?: string }>();
   const [draft, setDraft] = useState<ImportDraft | null>(null);
-  const [selection, setSelection] = useState<ImportSelection>({});
-  const [title, setTitle] = useState("");
-  const [addEmail, setAddEmail] = useState(true);
-  const [how, setHow] = useState<"append" | "replace">("append");
-  const [importError, setImportError] = useState<string | null>(null);
-  const [done, setDone] = useState<DoneSummary | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
+  // Lets a cancelled read finish without changing the screen.
+  const readRef = useRef(0);
 
-  const loadForms = useCallback(async () => {
-    setForms(null);
-    setFormsError(null);
-    try {
-      setForms(await api.imports.listGoogleForms());
-    } catch (err) {
-      setFormsError(errorMessage(err));
-    }
-  }, []);
+  const close = () => onOpenChange(false);
 
-  // Reset and find out where to start every time the dialog opens.
+  // Find out where to start every time the dialog opens.
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setStep("loading");
-    setLoadingTitle(undefined);
+    setStep("checking");
+    setError(null);
     setDraft(null);
-    setFetchError(null);
-    setConnectError(null);
-    setImportError(null);
     setDone(null);
-    setHow("append");
-    api.imports
-      .getGoogleConnection()
-      .then((current) => {
+    setPicked(undefined);
+    api.imports.getGoogleConnection().then(
+      (current) => {
         if (cancelled) return;
         setConnection(current);
         setStep(current ? "choose" : "connect");
-        if (current) void loadForms();
-      })
-      .catch(() => !cancelled && setStep("connect"));
+      },
+      () => !cancelled && setStep("connect"),
+    );
     return () => {
       cancelled = true;
+      readRef.current += 1;
     };
-  }, [open, loadForms]);
+  }, [open]);
 
   const connect = async () => {
     setConnecting(true);
-    setConnectError(null);
+    setError(null);
     try {
-      const next = await api.imports.connectGoogle();
-      setConnection(next);
+      setConnection(await api.imports.connectGoogle());
       setStep("choose");
-      void loadForms();
     } catch (err) {
-      setConnectError(errorMessage(err));
+      setError(errorMessage(err));
     } finally {
       setConnecting(false);
     }
@@ -782,197 +706,272 @@ export function GoogleImportDialog({
   const switchAccount = async () => {
     await api.imports.disconnectGoogle().catch(() => undefined);
     setConnection(null);
-    setForms(null);
-    setFetchError(null);
+    setError(null);
     setStep("connect");
   };
 
-  const pick = async (formId: string, formTitle?: string) => {
-    setLoadingTitle(formTitle);
-    setFetchError(null);
-    setStep("loading");
+  const read = async (id: string, title?: string) => {
+    const run = ++readRef.current;
+    setPicked({ id, title });
+    setStep("reading");
     try {
-      const raw = await api.imports.getGoogleForm(formId);
-      const next = mapGoogleForm(raw);
+      const next = mapGoogleForm(await api.imports.getGoogleForm(id));
+      if (run !== readRef.current) return;
       setDraft(next);
-      setSelection(defaultSelection(next));
-      setTitle(next.title);
-      setAddEmail(next.collectsEmail);
       setStep("review");
     } catch (err) {
+      if (run !== readRef.current) return;
       if (err instanceof ServiceError && err.code === "unauthenticated") {
-        setConnection(null);
-        setConnectError(
-          "Your Google connection expired. Connect again to continue.",
-        );
-        setStep("connect");
+        setStep("expired");
         return;
       }
-      setFetchError(errorMessage(err));
-      setStep("choose");
+      setError(errorMessage(err));
+      setStep("failed");
     }
   };
 
-  const questionCount = draft
-    ? countImportedQuestions(draft, selection) +
-      (draft.collectsEmail && addEmail ? 1 : 0)
-    : 0;
-  const skipped = draft
-    ? draft.items.filter((item) => !selection[item.key]).length
-    : 0;
-
-  const runImport = async () => {
-    if (!draft) return;
-    setImportError(null);
-    const pages = buildImportPages(draft, selection, {
-      addEmailQuestion: draft.collectsEmail && addEmail,
-    });
-    const summary = {
-      questions: questionCount,
-      pages: pages.length,
-      skipped,
-    };
-    if (target.mode === "new") {
-      setStep("importing");
-      try {
-        await target.onCreate({ title: title.trim() || draft.title, pages });
-        setDone(summary);
-      } catch (err) {
-        setImportError(errorMessage(err));
-        setStep("review");
-      }
-      return;
-    }
-    target.onImport(pages, how);
-    setDone(summary);
-    setStep("done");
+  const toChoose = () => {
+    readRef.current += 1;
+    setError(null);
+    setStep("choose");
   };
 
-  const wide = step === "review";
+  const flagged = draft?.items.filter(needsLook).length ?? 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        aria-describedby={undefined}
         className={cn(
-          "max-h-[92vh] overflow-y-auto",
-          wide ? "sm:max-w-2xl" : "sm:max-w-lg",
+          "flex flex-col gap-0 overflow-hidden p-0 max-sm:inset-0 max-sm:max-h-none max-sm:overflow-hidden max-sm:rounded-none max-sm:p-0 max-sm:before:hidden sm:overflow-hidden sm:rounded-[22px] sm:p-0",
+          step === "review" ? "sm:max-w-[680px]" : "sm:max-w-[560px]",
         )}
-        onInteractOutside={(e) => step === "importing" && e.preventDefault()}
       >
-        {step === "connect" ? (
-          <ConnectStep
-            connecting={connecting}
-            error={connectError}
-            onConnect={connect}
-          />
+        {step === "checking" || step === "connect" ? (
+          <>
+            <Header subtitle="Bring a form you already have" onBack={close} />
+            <EmptyState
+              illustration="loading-import"
+              title="Connect your Google account"
+              className="px-6 pt-4 pb-6"
+            >
+              So Survay Go can read the forms you pick.
+            </EmptyState>
+            <ul className="flex flex-col gap-3 px-6 pb-6 text-sm">
+              {PROMISES.map((text) => (
+                <li key={text} className="flex gap-2.5">
+                  <Check className="mt-[3px] size-3.5 shrink-0 text-success" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+            {error ? (
+              <Banner kind="bad" className="mx-6 mb-6">
+                {error}
+              </Banner>
+            ) : null}
+            <Footer note="Read-only. Disconnect any time.">
+              <Button variant="ghost" className="max-sm:hidden" onClick={close}>
+                Cancel
+              </Button>
+              <Button
+                variant="dark"
+                disabled={connecting || step === "checking"}
+                onClick={() => void connect()}
+              >
+                {connecting ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <GoogleLogo />
+                )}
+                Connect Google
+              </Button>
+            </Footer>
+          </>
         ) : null}
 
         {step === "choose" && connection ? (
-          <ChooseStep
-            connection={connection}
-            forms={forms}
-            formsError={formsError}
-            fetchError={fetchError}
-            onRetryList={loadForms}
-            onSwitchAccount={switchAccount}
-            onPick={pick}
-          />
+          <>
+            <Header subtitle="Step 1 of 2 · Choose a form" onBack={close} />
+            <ChooseStep
+              connection={connection}
+              onSwitch={() => void switchAccount()}
+              onPick={(id, title) => void read(id, title)}
+              onCancel={close}
+            />
+          </>
         ) : null}
 
-        {step === "loading" || step === "importing" ? (
-          <div className="flex flex-col items-center gap-3 py-12 text-center">
-            <DialogTitle className="sr-only">
-              Import from Google Forms
-            </DialogTitle>
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              {step === "importing"
-                ? `Creating “${title.trim() || draft?.title}”…`
-                : loadingTitle
-                  ? `Reading “${loadingTitle}” from Google Forms…`
-                  : draft === null && connection === null
-                    ? "Checking your Google connection…"
-                    : "Reading your form from Google Forms…"}
-            </p>
-          </div>
+        {step === "expired" ? (
+          <>
+            <Header subtitle="Step 1 of 2 · Choose a form" onBack={close} />
+            <EmptyState
+              illustration="link-expired"
+              title="Your Google connection expired"
+              className="px-6 pt-4 pb-8 max-sm:my-auto"
+              actions={
+                <Button
+                  variant="dark"
+                  disabled={connecting}
+                  onClick={() => void connect()}
+                >
+                  {connecting ? (
+                    <Loader2 className="animate-spin" />
+                  ) : (
+                    <GoogleLogo />
+                  )}
+                  Connect again
+                </Button>
+              }
+            >
+              {error ?? "Connect again and you’ll come straight back here."}
+            </EmptyState>
+          </>
+        ) : null}
+
+        {step === "reading" ? (
+          <>
+            <Header
+              subtitle={picked?.title ?? "From your link"}
+              onBack={toChoose}
+            />
+            <EmptyState
+              illustration="loading-import"
+              title="Reading your form"
+              className="px-6 pt-6 pb-3 max-sm:my-auto"
+            >
+              Matching its questions to Survay Go. This takes a few seconds.
+            </EmptyState>
+            <div className="mx-auto mt-3 mb-8 h-1.5 w-[min(260px,70%)] overflow-hidden rounded-full bg-surface-2 sm:w-[calc(100%-6rem)]">
+              <div className="h-full w-2/5 animate-[indeterminate_1.4s_ease-in-out_infinite] rounded-full bg-primary" />
+            </div>
+            <Footer note="Nothing is saved yet.">
+              <Button variant="ghost" onClick={toChoose}>
+                Cancel
+              </Button>
+            </Footer>
+          </>
+        ) : null}
+
+        {step === "failed" ? (
+          <>
+            <Header
+              subtitle={picked?.title ?? "From your link"}
+              onBack={toChoose}
+            />
+            <EmptyState
+              illustration="import-failed"
+              title="We couldn’t read that form"
+              className="px-6 pt-4 pb-8 max-sm:my-auto"
+              actions={
+                <>
+                  <Button
+                    onClick={() => picked && void read(picked.id, picked.title)}
+                  >
+                    <RefreshCw /> Try again
+                  </Button>
+                  <Button variant="outline" onClick={toChoose}>
+                    Choose another
+                  </Button>
+                </>
+              }
+            >
+              {error}
+            </EmptyState>
+          </>
         ) : null}
 
         {step === "review" && draft ? (
           <>
+            <Header
+              title={draft.title}
+              subtitle={`Step 2 of 2 · ${plural(draft.items.length, "item")} on ${plural(draft.sections.length, "page")}`}
+              onBack={toChoose}
+              backEverywhere
+              aside={
+                flagged ? (
+                  <Chip tone="warn" className="sm:mr-10">
+                    <CircleAlert className="size-3" />
+                    {flagged} to review
+                  </Chip>
+                ) : null
+              }
+            />
+            <span className="h-4 max-sm:hidden" />
             <ReviewStep
               draft={draft}
               target={target}
-              title={title}
-              setTitle={setTitle}
-              selection={selection}
-              setSelection={setSelection}
-              addEmail={addEmail}
-              setAddEmail={setAddEmail}
-              how={how}
-              setHow={setHow}
+              onCancel={close}
+              onImport={async (input) => {
+                const summary = {
+                  title: input.title,
+                  questions: input.questions,
+                  pages: input.pages.length,
+                  skipped: input.skipped,
+                };
+                if (target.mode === "new") {
+                  const form = await target.onCreate(input);
+                  setDone({ ...summary, formId: form.id });
+                } else {
+                  target.onImport(input.pages, input.how);
+                  setDone(summary);
+                }
+                setStep("done");
+              }}
             />
-            {importError ? <AuthError message={importError} /> : null}
-            <DialogFooter className="items-center sm:justify-between">
-              <Button
-                variant="ghost"
-                className="rounded-full"
-                onClick={() => setStep("choose")}
-              >
-                <ArrowLeft size={14} /> Choose another
-              </Button>
-              <div className="flex items-center gap-3">
-                {skipped ? (
-                  <span className="text-xs text-muted-foreground">
-                    {skipped} skipped
-                  </span>
-                ) : null}
-                <Button
-                  className="rounded-full !text-white"
-                  onClick={runImport}
-                  disabled={questionCount === 0}
-                >
-                  Import {questionCount} question
-                  {questionCount === 1 ? "" : "s"}
-                </Button>
-              </div>
-            </DialogFooter>
           </>
         ) : null}
 
         {step === "done" && done ? (
-          <div className="flex flex-col items-center gap-4 py-4 text-center">
-            <CheckCircle2 className="size-10 text-emerald-600" />
-            <DialogHeader className="items-center text-center">
-              <DialogTitle>Imported “{draft?.title}”</DialogTitle>
-              <DialogDescription>
-                {done.questions} question{done.questions === 1 ? "" : "s"} on{" "}
-                {done.pages} page
-                {done.pages === 1 ? "" : "s"}
-                {done.skipped
-                  ? `. ${done.skipped} item${done.skipped === 1 ? " was" : "s were"} skipped.`
-                  : "."}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex gap-2">
-              {target.mode === "into-form" ? (
-                <Button
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={() => {
-                    target.onUndo();
-                    onOpenChange(false);
-                  }}
-                >
-                  <Undo2 size={14} /> Undo import
-                </Button>
-              ) : null}
-              <Button
-                className="rounded-full !text-white"
-                onClick={() => onOpenChange(false)}
+          <div className="px-6 py-8 max-sm:my-auto">
+            <DialogTitle className="sr-only">Import finished</DialogTitle>
+            <EmptyState
+              illustration="form-published"
+              title={`“${done.title}” is ready`}
+              actions={
+                <>
+                  <Button
+                    onClick={() => {
+                      close();
+                      if (done.formId) {
+                        router.push(`/dashboard/${done.formId}/editor`);
+                      }
+                    }}
+                  >
+                    Open the form
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (target.mode === "into-form") target.onUndo();
+                      else if (done.formId) {
+                        void api.forms.remove(done.formId);
+                      }
+                      close();
+                    }}
+                  >
+                    Undo import
+                  </Button>
+                </>
+              }
+            >
+              {plural(done.questions, "question")} on{" "}
+              {plural(done.pages, "page")}
+              {target.mode === "new" ? ", saved as a draft." : "."}
+              {done.skipped.length
+                ? ` ${plural(done.skipped.length, "item")} skipped.`
+                : ""}
+            </EmptyState>
+            {done.skipped.length ? (
+              <Banner
+                kind="warn"
+                icon={CircleAlert}
+                className="mt-6 text-[13px]"
               >
-                Done
-              </Button>
-            </div>
+                <b className="font-semibold">Skipped:</b>{" "}
+                {done.skipped.map((name) => `“${name}”`).join(", ")}
+              </Banner>
+            ) : null}
           </div>
         ) : null}
       </DialogContent>

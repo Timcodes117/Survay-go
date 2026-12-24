@@ -33,6 +33,9 @@ export const readSettings = (formId: string): FormSettings => ({
   ...readJson<Partial<FormSettings>>(key(formId), {}),
 });
 
+export const writeSettings = (formId: string, patch: Partial<FormSettings>) =>
+  writeJson(key(formId), { ...readSettings(formId), ...patch });
+
 export const removeSettingsFor = (formId: string) => removeKey(key(formId));
 
 const isHttpUrl = (value: string) => {

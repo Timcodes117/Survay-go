@@ -13,6 +13,10 @@ export interface ResponsesService {
     answers: Record<string, AnswerValue>,
     meta?: { durationSec?: number },
   ): Promise<FormResponse>;
+  /** Counts someone beginning the form, for completion rates. */
+  recordStart(formId: string): Promise<void>;
+  /** How many people began the form. */
+  countStarts(formId: string): Promise<number>;
   remove(formId: string, responseId: string): Promise<void>;
   clear(formId: string): Promise<void>;
   /** Dev helper: fill a form with plausible fake responses. */
@@ -25,7 +29,19 @@ const DAY_MS = 86_400_000;
 export const readResponses = (formId: string) =>
   readJson<FormResponse[]>(key(formId), []);
 
-export const removeResponsesFor = (formId: string) => removeKey(key(formId));
+const startsKey = (formId: string) => `starts:${formId}`;
+
+/** Never lower than the answers we have, so rates stay at or under 100%. */
+export const readStarts = (formId: string) =>
+  Math.max(
+    readJson<number>(startsKey(formId), 0),
+    readResponses(formId).length,
+  );
+
+export const removeResponsesFor = (formId: string) => {
+  removeKey(key(formId));
+  removeKey(startsKey(formId));
+};
 
 async function requireOwner(formId: string) {
   const user = await localAuthService.getCurrentUser();
@@ -145,6 +161,15 @@ export const localResponsesService: ResponsesService = {
     return response;
   },
 
+  async recordStart(formId) {
+    writeJson(startsKey(formId), readStarts(formId) + 1);
+  },
+
+  async countStarts(formId) {
+    await requireOwner(formId);
+    return readStarts(formId);
+  },
+
   async remove(formId, responseId) {
     await requireOwner(formId);
     writeJson(
@@ -173,6 +198,7 @@ export const localResponsesService: ResponsesService = {
       ),
       durationSec: 30 + Math.round(Math.random() * 240),
     }));
+    writeJson(startsKey(formId), readStarts(formId) + Math.round(count * 1.2));
     writeJson(key(formId), [...readResponses(formId), ...seeded]);
     return seeded;
   },

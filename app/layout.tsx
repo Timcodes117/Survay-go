@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Caveat, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { ReduceMotion } from "@/components/reduce-motion";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/auth";
 import { landingSite } from "@/lib/content/landing";
 
@@ -49,7 +51,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ReduceMotion />
           <AuthProvider>{children}</AuthProvider>
+          <Toaster />
         </ThemeProvider>
       </body>
     </html>

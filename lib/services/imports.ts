@@ -28,6 +28,8 @@ export interface GoogleConnection {
   email: string;
   name: string;
   connectedAt: number;
+  /** Google stopped accepting the grant; the person has to sign in again. */
+  expired?: boolean;
 }
 
 export interface GoogleFormListItem {
