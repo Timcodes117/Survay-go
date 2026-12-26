@@ -158,7 +158,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
-        <ScrollArea className="flex flex-1 h-[500px] pr-2 w-full overflow-x-hidden">
+        <ScrollArea
+          className="flex flex-1 h-[500px] pr-2 w-full overflow-x-hidden"
+          // Radix sizes its content as a table, so long names make the list
+          // wider than the sidebar and selecting an item scrolls it sideways.
+          // Block layout keeps it to the sidebar width.
+          viewportClassName="[&>div]:!block"
+        >
           <SidebarContent className="overflow-visible">
             <NavMain
               items={navMainItems}
